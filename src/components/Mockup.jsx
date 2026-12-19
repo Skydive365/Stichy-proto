@@ -54,13 +54,13 @@ export function Mockup({ item = 'tshirt', colour = 'white', side = 'front', zone
         return <rect key={zz.id} x={zz.cx - zw / 2} y={zz.cy - zw / 2} width={zw} height={zw} rx="6" fill={!pos && zz.id === z.id ? 'rgba(15,94,99,.08)' : 'none'} stroke="#6FA5A8" strokeWidth="1.4" strokeDasharray="4 4" />;
       })}
       {art && art({ x, y, width: w, height: w })}
-      {box === 'outline' && <rect x={x} y={y} width={w} height={w} rx="4" fill="none" stroke="#0F5E63" strokeWidth="1.6" />}
+      {box === 'outline' && <rect x={x} y={y} width={w} height={w} rx="4" fill="none" stroke="#D12F7A" strokeWidth="1.6" />}
       {box === 'best' && (
         <>
-          <rect x={x - 6} y={y - 6} width={w + 12} height={w + 12} rx="6" fill="none" stroke="#0F5E63" strokeWidth="1.6" strokeDasharray="5 4" />
+          <rect x={x - 6} y={y - 6} width={w + 12} height={w + 12} rx="6" fill="none" stroke="#D12F7A" strokeWidth="1.6" strokeDasharray="5 4" />
           <g transform={`translate(${cx},${y - 22})`}>
-            <rect x="-38" y="-12" width="76" height="22" rx="11" fill="#E8A33D" />
-            <text x="0" y="3.5" textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="11" fontWeight="700" fill="#1B1B1F">Best spot</text>
+            <rect x="-38" y="-12" width="76" height="22" rx="11" fill="#FFB38A" />
+            <text x="0" y="3.5" textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="11" fontWeight="600" fill="#1A1033">Best spot</text>
           </g>
         </>
       )}
@@ -71,7 +71,7 @@ export function Mockup({ item = 'tshirt', colour = 'white', side = 'front', zone
 // The current order's design on its garment, straight from the shared state.
 
 export const designArt = (s) => (props) => {
-  if (s.flow === 'gallery') return <GalleryArt id={s.galleryId} name={s.name} {...props} />;
+  if (s.flow === 'gallery') return <GalleryArt id={s.galleryId} style={s.style} name={s.name} {...props} />;
   const url = aiImage(s);
   if (url) return <PhotoArt url={url} style={s.style} name={s.name} content={s.content} blend {...props} />;
   return <Art style={s.style} name={s.name} content={s.content} nameBig={s.nameBig} {...props} />;

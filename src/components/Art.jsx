@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { DEFAULT_STYLE, GALLERY, styleById } from '../data.js';
+import { DEFAULT_STYLE, GALLERY, galleryLook, styleById } from '../data.js';
 
 // Sample rose paths, shared by every style
 const P = {
@@ -100,92 +100,15 @@ export function Art({ style = DEFAULT_STYLE, name = 'Aai', content = 'both', nam
   );
 }
 
-const LEGACY = {
-  flat: { name: 'Flat colour', stroke: '#7E2B27', petal: '#E2574C', leaf: '#3F8F5A', dash: 'none', sw: '2', text: '#7E2B27', tdash: 'none' },
-  chikan: { name: 'Chikankari', stroke: '#FFFFFF', petal: 'rgba(255,255,255,.45)', leaf: 'rgba(255,255,255,.45)', dash: '3 2.2', sw: '2.6', text: '#FFFFFF', tdash: 'none' },
-};
-// Gallery cards keep the canvas look (flat colour rose, chikankari rose): artists' own work, not the style library.
-function GalleryRose({ style = 'flat', name = 'Aai', content = 'both', nameBig = false, pearls = false, ...svg }) {
-  const st = LEGACY[style];
-  const uid = useId().replace(/:/g, '');
-  const tp = `tp${uid}`, tl = `tl${uid}`;
-  const fill = (f) => f.replace('#tp', `#${tp}`).replace('#tl', `#${tl}`);
-  const showRose = content !== 'name';
-  const showName = content !== 'image' && name;
-  const nameOnly = content === 'name';
+// Artist-made gallery designs from the home screen: a photo cut-out of a real embroidered piece.
+// Drawn inside the same 200 x 210 box as Art, so mockups can place it the same way.
+export function GalleryArt({ id, name, style, ...svg }) {
+  const g = GALLERY.find((x) => x.id === id) || GALLERY[0];
   return (
-    <svg viewBox="0 0 200 210" overflow="visible" role="img" aria-label={`Embroidery design, ${st.name}`} {...svg}>
-      <defs>
-        <linearGradient id={tp} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F6A29A" /><stop offset=".5" stopColor="#E2574C" /><stop offset="1" stopColor="#9E2A2B" /></linearGradient>
-        <linearGradient id={tl} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9CCB8E" /><stop offset="1" stopColor="#2F6B45" /></linearGradient>
-      </defs>
-      {showRose && (
-        <g fill="none" stroke={st.stroke} strokeWidth={st.sw} strokeDasharray={st.dash} strokeLinecap="round" strokeLinejoin="round"
-          transform={content === 'image' ? 'translate(-20 -12) scale(1.2)' : undefined}>
-          <path d="M100 60C80 55 62 75 70 98C58 110 66 135 90 138C112 140 130 128 128 112C142 96 138 70 120 62C113 59 106 59 100 60Z" fill={fill(st.petal)} />
-          <path d="M120 62C112 76 96 78 88 70M70 98C84 92 100 98 104 110M128 112C116 108 108 116 112 126" />
-          <path d="M100 74C118 74 122 94 110 100C100 105 90 98 93 90C95 84 104 85 103 91" />
-          <path d="M100 138C100 150 98 160 97 172" />
-          <path d="M98 160C82 150 66 154 60 166C75 172 90 170 98 160Z" fill={fill(st.leaf)} />
-          <path d="M99 151C115 139 132 143 138 153C124 161 110 159 99 151Z" fill={fill(st.leaf)} />
-        </g>
-      )}
-      {showRose && pearls && (
-        <g>{[[100, 59], [70, 98], [90, 139], [128, 112], [121, 63], [64, 122], [112, 132], [80, 70]].map(([cx, cy]) => (
-          <circle key={cx + '-' + cy} cx={cx} cy={cy} r="4.2" fill="#FBF8F2" stroke="#C9C0B0" strokeWidth="1" />))}</g>
-      )}
-      {showName && (
-        <text x="100" y={nameOnly ? 125 : nameBig ? 204 : 196} textAnchor="middle" fontFamily="'Dancing Script', cursive"
-          fontSize={nameOnly ? 64 : nameBig ? 43 : 30} fontWeight="600" fill="none" stroke={st.text} strokeWidth="1.3" strokeDasharray={st.tdash}>{name}</text>
-      )}
+    <svg viewBox="0 0 200 210" overflow="visible" role="img" aria-label={g.title} {...svg}>
+      <image href={galleryLook(g, style)} x="0" y="5" width="200" height="200" preserveAspectRatio="xMidYMid meet" />
     </svg>
   );
-}
-
-// Artist-made gallery designs from the home screen
-export function GalleryArt({ id, name, ...svg }) {
-  const g = GALLERY.find((x) => x.id === id);
-  switch (id) {
-    case 'rose':
-      return <GalleryRose style="flat" name={name ?? g.name} {...svg} />;
-    case 'chikan':
-      return <GalleryRose style="chikan" content="image" {...svg} />;
-    case 'riya':
-      return (
-        <svg viewBox="0 0 200 120" overflow="visible" role="img" aria-label="Name in embroidered script" {...svg}>
-          <text x="100" y="78" textAnchor="middle" fontFamily="'Dancing Script', cursive" fontSize="64" fontWeight="600" fill="none" stroke="#16161D" strokeWidth="1.6" strokeDasharray="6 3">{name ?? g.name}</text>
-          <path d="M160 30c0-6 8-8 10-2 2-6 10-4 10 2 0 7-10 12-10 12s-10-5-10-12z" fill="none" stroke="#16161D" strokeWidth="1.6" strokeDasharray="4 2.5" transform="translate(16 -6)" />
-        </svg>
-      );
-    case 'wave':
-      return (
-        <svg viewBox="0 0 200 200" overflow="hidden" role="img" aria-label="Sashiko pattern in running stitch" {...svg}>
-          <g fill="none" stroke="#F4F1EA" strokeWidth="2.4" strokeDasharray="6 5" strokeLinecap="round">
-            {[[50, 50], [150, 50], [100, 100], [50, 150], [150, 150], [100, 0], [100, 200], [0, 100], [200, 100]].map(([cx, cy]) => <circle key={cx + '-' + cy} cx={cx} cy={cy} r="34" />)}
-          </g>
-        </svg>
-      );
-    case 'heart':
-      return (
-        <svg viewBox="0 0 200 200" overflow="visible" role="img" aria-label="Heart outline with pearls" {...svg}>
-          <path d="M100 168S36 128 36 80a32 32 0 0164-14 32 32 0 0164 14c0 48-64 88-64 88z" fill="none" stroke="#0F5E63" strokeWidth="3" strokeDasharray="7 3.5" strokeLinecap="round" />
-          {[[68, 52], [46, 70], [42, 96], [56, 122], [78, 146], [132, 52], [154, 70], [158, 96], [144, 122], [122, 146], [100, 66]].map(([cx, cy]) => (
-            <circle key={cx + '-' + cy} cx={cx} cy={cy} r="5" fill="#FBF8F2" stroke="#BDB4A3" strokeWidth="1.2" />))}
-        </svg>
-      );
-    case 'cat':
-      return (
-        <svg viewBox="0 0 200 200" overflow="visible" role="img" aria-label="Cat face in red outline" {...svg}>
-          <g fill="none" stroke="#C2362C" strokeWidth="3" strokeDasharray="7 3.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M50 92L62 40L92 72Q100 69 108 72L138 40L150 92Q160 150 100 162Q40 150 50 92Z" />
-            <path d="M80 108q6-8 12 0M108 108q6-8 12 0" /><path d="M95 126l5 5 5-5M100 131v7" />
-            <path d="M70 130l-30-4M70 138l-28 6M130 130l30-4M130 138l28 6" />
-          </g>
-        </svg>
-      );
-    default:
-      return null;
-  }
 }
 
 // The customer's own photo after the AI turned it into a style, plus their name underneath.

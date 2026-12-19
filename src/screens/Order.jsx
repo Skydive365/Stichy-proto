@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ARTISTS, BUDGETS, OCCASIONS, REPLIES, SUPPLY } from '../data.js';
-import { artistOf, fmtDate, fmtTime, go, itemLabel, useStore } from '../store.jsx';
+import { artistOf, designCm, fmtDate, fmtTime, go, itemLabel, useStore } from '../store.jsx';
 import { OrderMockup } from '../components/Mockup.jsx';
-import { Art } from '../components/Art.jsx';
+import { Art, GalleryArt } from '../components/Art.jsx';
 import { Avatar, Chips, Drawer, Header, Icon, WhatsAppIcon } from '../components/ui.jsx';
 import { itemLine, placementLabel, sendBrief, styleLabel } from '../send.js';
 
@@ -20,10 +20,10 @@ export function Details() {
       <div className="hs" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>
         <Field label="Occasion"><Chips label="Occasion" options={OCCASIONS} value={s.occasion} onChange={(v) => set({ occasion: v })} /></Field>
         <Field label="Need it by">
-          <label style={{ position: 'relative', height: 52, borderRadius: 16, border: '1.5px solid #D9D8E2', background: '#FFFFFF', padding: '0 16px', display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, cursor: 'pointer' }}>
-            <Icon name="calendar" color="#5D5D6B" />
+          <label style={{ position: 'relative', height: 52, borderRadius: 16, border: '1px solid #EBD5C8', background: '#FFFFFF', padding: '0 16px', display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, cursor: 'pointer' }}>
+            <Icon name="calendar" color="#4E4566" />
             <span style={{ flex: 1 }}>{fmtDate(s.date)}</span>
-            <Icon name="chevron" size={18} color="#5D5D6B" />
+            <Icon name="chevron" size={18} color="#4E4566" />
             <input ref={dateRef} type="date" aria-label="Need it by" value={s.date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => set({ date: e.target.value })}
               onClick={() => dateRef.current?.showPicker?.()}
               style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer' }} />
@@ -45,7 +45,7 @@ function BriefPreview({ s, height = 250, radius = 24 }) {
   return (
     <div className="tile" style={{ height, borderRadius: radius, flex: 'none' }}>
       <OrderMockup s={s} />
-      <span className="tag" style={{ position: 'absolute', left: 12, bottom: 12, height: 26, fontSize: 12, fontWeight: 400, color: '#5D5D6B' }}>Concept preview, not finished work</span>
+      <span className="tag" style={{ position: 'absolute', left: 12, bottom: 12, height: 26, fontSize: 12, fontWeight: 400, color: '#4E4566' }}>Concept preview, not finished work</span>
     </div>
   );
 }
@@ -102,11 +102,11 @@ export function Review({ query }) {
               const on = a.id === s.artistId && !off;
               return (
                 <button key={a.id} type="button" role="radio" aria-checked={on} disabled={off} onClick={() => set({ artistId: a.id })}
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 18, background: '#FFFFFF', textAlign: 'left', border: on ? '2px solid #0F5E63' : '1.5px solid #D9D8E2', opacity: off ? 0.5 : 1, cursor: off ? 'default' : 'pointer' }}>
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 18, background: '#FFFFFF', textAlign: 'left', border: on ? '2px solid #D12F7A' : '1px solid #EBD5C8', opacity: off ? 0.5 : 1, cursor: off ? 'default' : 'pointer' }}>
                   <Avatar artist={a} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 16, fontWeight: on ? 700 : 500, color: on ? '#0F5E63' : '#16161D' }}>{a.name}</span>
-                    <span style={{ fontSize: 13, color: '#5D5D6B' }}>{a.city} · {a.styles}</span>
+                    <span style={{ fontSize: 16, fontWeight: on ? 700 : 500, color: on ? '#D12F7A' : '#1A1033' }}>{a.name}</span>
+                    <span style={{ fontSize: 13, color: '#4E4566' }}>{a.city} · {a.styles}</span>
                   </span>
                   <span style={{ fontSize: 14, flex: 'none' }}>{off ? 'Not available' : a.price}</span>
                 </button>
@@ -158,7 +158,7 @@ export function Status() {
     <div className="screen">
       <Header title="Your order" back="home" />
       <ol style={{ listStyle: 'none', margin: '28px 24px 0', padding: 0, position: 'relative', flex: 'none' }}>
-        <span aria-hidden="true" style={{ position: 'absolute', left: 13, top: 14, bottom: 40, width: 2, background: '#ECEBF1' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', left: 13, top: 14, bottom: 40, width: 2, background: '#F5E3D8' }} />
         {steps.map(([label, time], i) => {
           const done = i < at || (i === at && i === 4);
           const current = i === at && !done;
@@ -166,22 +166,22 @@ export function Status() {
           return (
             <li key={i} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', position: 'relative', paddingBottom: 26 }}>
               {done ? (
-                <span style={{ width: 28, height: 28, borderRadius: 14, background: '#0F5E63', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="check" size={16} sw={2.6} /></span>
+                <span style={{ width: 28, height: 28, borderRadius: 14, background: '#D12F7A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="check" size={16} sw={2.6} /></span>
               ) : current ? (
-                <span style={{ width: 28, height: 28, borderRadius: 14, border: '2px solid #0F5E63', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><span style={{ width: 10, height: 10, borderRadius: 5, background: '#0F5E63' }} /></span>
+                <span style={{ width: 28, height: 28, borderRadius: 14, border: '2px solid #D12F7A', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><span style={{ width: 10, height: 10, borderRadius: 5, background: '#D12F7A' }} /></span>
               ) : (
-                <span style={{ width: 28, height: 28, borderRadius: 14, border: '1.5px solid #D9D8E2', background: '#FFFFFF', flex: 'none' }} />
+                <span style={{ width: 28, height: 28, borderRadius: 14, border: '1px solid #EBD5C8', background: '#FFFFFF', flex: 'none' }} />
               )}
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingTop: 4 }}>
-                <span style={{ fontSize: 15, fontWeight: current ? 700 : 400, color: i > at ? '#8A8A96' : '#16161D' }}>{label}</span>
-                {(done || current) && time && <span style={{ fontSize: 13, color: '#5D5D6B' }}>{time}</span>}
+                <span style={{ fontSize: 15, fontWeight: current ? 700 : 400, color: i > at ? '#7A6F8C' : '#1A1033' }}>{label}</span>
+                {(done || current) && time && <span style={{ fontSize: 13, color: '#4E4566' }}>{time}</span>}
               </span>
             </li>
           );
         })}
       </ol>
       {(s.status === 'sent' || s.status === 'opened') && (
-        <div style={{ margin: '0 24px', display: 'flex', alignItems: 'center', gap: 12, color: '#5D5D6B', fontSize: 14 }} aria-live="polite">
+        <div style={{ margin: '0 24px', display: 'flex', alignItems: 'center', gap: 12, color: '#4E4566', fontSize: 14 }} aria-live="polite">
           <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2.5 }} />
           <span>{s.status === 'sent' ? `Waiting for ${artist.name} to open your brief` : `${artist.name} is looking at your brief`}<span className="dots" /></span>
         </div>
@@ -203,20 +203,21 @@ export function Reply() {
 
   const decline = () => { set({ declined: [...new Set([...s.declined, s.artistId])], status: 'draft' }); go('review?share=1'); };
   const next = () => {
-    if (kind === 'change' && v === 'artist') set({ nameBig: true, version: s.version + 1 });
+    // The artist's suggestion: a bigger name (own design) or a bigger design (gallery design)
+    if (kind === 'change' && v === 'artist') set(s.flow === 'gallery' ? { cm: designCm(s) + 2, version: s.version + 1 } : { nameBig: true, version: s.version + 1 });
     go('final');
   };
   const compare = (id, label, big) => {
     const on = v === id;
     return (
       <button type="button" role="radio" aria-checked={on} onClick={() => setV(id)}
-        style={{ flex: 1, padding: '8px 8px 10px', borderRadius: 20, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 8, border: on ? '2px solid #0F5E63' : '1.5px solid #D9D8E2' }}>
-        <span style={{ height: 150, borderRadius: 14, background: '#F6F3EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        style={{ flex: 1, padding: '8px 8px 10px', borderRadius: 20, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 8, border: on ? '2px solid #D12F7A' : '1px solid #EBD5C8' }}>
+        <span style={{ height: 150, borderRadius: 14, background: '#FFE6D8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {s.flow === 'gallery'
-            ? <svg viewBox="0 0 200 210" width="110" height="140"><text x="100" y="120" textAnchor="middle" fontFamily="'Dancing Script', cursive" fontSize={big ? 60 : 42} fill="none" stroke="#7E2B27" strokeWidth="1.3">{s.name || 'Aai'}</text></svg>
+            ? <GalleryArt id={s.galleryId} style={s.style} width={big ? 130 : 96} height={big ? 136 : 100} />
             : <Art style={s.style} name={s.name} content={s.content} nameBig={big} viewBox="40 40 120 185" width="110" height="140" />}
         </span>
-        <span style={{ fontSize: 14, fontWeight: on ? 700 : 400, color: on ? '#0F5E63' : '#16161D' }}>{label}</span>
+        <span style={{ fontSize: 14, fontWeight: on ? 700 : 400, color: on ? '#D12F7A' : '#1A1033' }}>{label}</span>
       </button>
     );
   };
@@ -227,16 +228,16 @@ export function Reply() {
       <div className="hs" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 20px 0', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Avatar artist={artist} />
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1 }}><span style={{ fontSize: 16, fontWeight: 700 }}>{artist.name}</span><span style={{ fontSize: 13, color: '#5D5D6B' }}>{artist.city}</span></span>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1 }}><span style={{ fontSize: 16, fontWeight: 600 }}>{artist.name}</span><span style={{ fontSize: 13, color: '#4E4566' }}>{artist.city}</span></span>
           <span className="pill" style={{ background: r.tagBg, color: r.tagFg }}>{r.tag}</span>
         </div>
         {kind !== 'decline' && (
           <div style={{ display: 'flex', gap: 12 }}>
-            <div className="card" style={{ flex: 1 }}><span style={{ fontSize: 13, color: '#5D5D6B' }}>Price</span><span style={{ fontFamily: 'var(--head)', fontSize: 20, fontWeight: 700 }}>{r.price}</span></div>
-            <div className="card" style={{ flex: 1 }}><span style={{ fontSize: 13, color: '#5D5D6B' }}>Ready by</span><span style={{ fontFamily: 'var(--head)', fontSize: 20, fontWeight: 700 }}>{r.date}</span></div>
+            <div className="card" style={{ flex: 1 }}><span style={{ fontSize: 13, color: '#4E4566' }}>Price</span><span style={{ fontFamily: 'var(--head)', fontSize: 20, fontWeight: 800 }}>{r.price}</span></div>
+            <div className="card" style={{ flex: 1 }}><span style={{ fontSize: 13, color: '#4E4566' }}>Ready by</span><span style={{ fontFamily: 'var(--head)', fontSize: 20, fontWeight: 800 }}>{r.date}</span></div>
           </div>
         )}
-        <p style={{ margin: 0, padding: '14px 16px', borderRadius: 18, border: '1.5px solid #ECEBF1', fontSize: 15, lineHeight: 1.45 }}>“{r.note}”</p>
+        <p style={{ margin: 0, padding: '14px 16px', borderRadius: 18, border: '1px solid #F5E3D8', fontSize: 15, lineHeight: 1.45 }}>“{kind === 'change' && s.flow === 'gallery' ? r.noteGallery : r.note}”</p>
         {kind === 'change' && s.content !== 'image' && (
           <div role="radiogroup" aria-label="Which version" style={{ display: 'flex', gap: 12 }}>
             {compare('mine', 'Your version', false)}
@@ -275,12 +276,12 @@ export function Final() {
           const on = !!done[k];
           return (
             <button key={k} type="button" role="checkbox" aria-checked={on} onClick={() => setDone({ ...done, [k]: !on })}
-              style={{ minHeight: 52, border: 'none', borderTop: '1px solid #ECEBF1', background: '#FFFFFF', padding: '0 4px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left' }}>
-              <span style={{ width: 26, height: 26, borderRadius: 8, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', ...(on ? { background: '#0F5E63', border: '1.5px solid #0F5E63' } : { background: '#FFFFFF', border: '1.5px solid #C9C8D3' }) }}>
+              style={{ minHeight: 52, border: 'none', borderTop: '1px solid #F5E3D8', background: '#FFFFFF', padding: '0 4px', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left' }}>
+              <span style={{ width: 26, height: 26, borderRadius: 8, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', ...(on ? { background: '#D12F7A', border: '1px solid #D12F7A' } : { background: '#FFFFFF', border: '1px solid #C9C8D3' }) }}>
                 <Icon name="check" size={16} sw={2.6} color="#FFFFFF" />
               </span>
               <span style={{ flex: 1, fontSize: 15 }}>{label}</span>
-              <span style={{ fontSize: 14, color: '#5D5D6B', textAlign: 'right' }}>{value}</span>
+              <span style={{ fontSize: 14, color: '#4E4566', textAlign: 'right' }}>{value}</span>
             </button>
           );
         })}
@@ -300,12 +301,12 @@ export function Locked() {
   return (
     <div className="screen">
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '56px 20px 0', gap: 14, overflowY: 'auto' }} className="hs">
-        <span style={{ width: 72, height: 72, borderRadius: 36, background: '#E3F0EF', color: '#0F5E63', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="lockBig" size={34} sw={1.8} /></span>
-        <span style={{ fontFamily: 'var(--head)', fontSize: 24, fontWeight: 700 }}>Brief locked</span>
-        <span style={{ fontSize: 14, color: '#5D5D6B' }}>Version {s.version} · {fmtTime(s.lockedAt).split(',')[0]} {new Date(s.lockedAt || Date.now()).getFullYear()}</span>
-        <div style={{ marginTop: 14, width: '100%', padding: 12, borderRadius: 20, border: '1.5px solid #ECEBF1', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <span style={{ width: 72, height: 72, borderRadius: 36, background: '#FCE1EC', color: '#D12F7A', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="lockBig" size={34} sw={1.8} /></span>
+        <span style={{ fontFamily: 'var(--head)', fontSize: 24, fontWeight: 800 }}>Brief locked</span>
+        <span style={{ fontSize: 14, color: '#4E4566' }}>Version {s.version} · {fmtTime(s.lockedAt).split(',')[0]} {new Date(s.lockedAt || Date.now()).getFullYear()}</span>
+        <div style={{ marginTop: 14, width: '100%', padding: 12, borderRadius: 20, border: '1px solid #F5E3D8', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="tile" style={{ height: 220, borderRadius: 14 }}><OrderMockup s={s} /></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 4px', fontSize: 14 }}><span style={{ color: '#5D5D6B' }}>{artist.name} · {r.price}</span><span>Ready by {r.date}</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 4px', fontSize: 14 }}><span style={{ color: '#4E4566' }}>{artist.name} · {r.price}</span><span>Ready by {r.date}</span></div>
         </div>
         <button type="button" className="textlink" onClick={() => setAsk(true)}>Need a change?</button>
       </div>

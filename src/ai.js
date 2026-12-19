@@ -11,6 +11,7 @@ export async function stylize(photoUrl, style) {
   } catch (e) { off = true; throw e; } // no server here (e.g. inside Claude)
   if (r.status === 404 || r.status === 405) { off = true; throw new Error('No AI server'); }
   const j = await r.json().catch(() => ({}));
+  if (j.disabled) { off = true; throw new Error('AI styles are switched off'); } // AI_STYLES_ENABLED not "true"
   if (!r.ok || !j.image) throw new Error(j.error || 'Styling failed');
   return j.image;
 }

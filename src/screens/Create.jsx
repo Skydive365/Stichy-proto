@@ -14,11 +14,11 @@ export function Item() {
     const on = s.item === id;
     return (
       <button type="button" role="radio" aria-checked={on} onClick={() => pick(id)}
-        style={{ flex: 1, minHeight: 0, width: '100%', padding: '10px 10px 12px', borderRadius: 24, background: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, border: on ? '2px solid #0F5E63' : '1.5px solid #D9D8E2' }}>
-        <span style={{ flex: 1, minHeight: 0, width: '100%', borderRadius: 18, background: '#F6F3EB', overflow: 'hidden', display: 'flex' }}>
+        style={{ flex: 1, minHeight: 0, width: '100%', padding: '10px 10px 12px', borderRadius: 24, background: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, border: on ? '2px solid #D12F7A' : '1px solid #EBD5C8' }}>
+        <span style={{ flex: 1, minHeight: 0, width: '100%', borderRadius: 18, background: '#FFE6D8', overflow: 'hidden', display: 'flex' }}>
           <img src={src} alt={alt} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos, display: 'block' }} />
         </span>
-        <span style={{ fontSize: 16, fontWeight: on ? 700 : 400, color: on ? '#0F5E63' : '#16161D' }}>{label}</span>
+        <span style={{ fontSize: 16, fontWeight: on ? 700 : 400, color: on ? '#D12F7A' : '#1A1033' }}>{label}</span>
       </button>
     );
   };
@@ -122,19 +122,19 @@ export function Upload() {
       {needsImage ? (
         <div className="tile" style={{ flex: 1, minHeight: 0, margin: '14px 16px 0' }}>
           {s.photo === 'none' && (
-            <div style={{ position: 'absolute', inset: 12, border: '1.5px dashed #D9D8E2', borderRadius: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+            <div style={{ position: 'absolute', inset: 12, border: '1.5px dashed #EBD5C8', borderRadius: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
               <button type="button" onClick={() => camRef.current?.click()} className="btn outline" style={{ width: 220 }}><Icon name="camera" />Take a photo</button>
               <button type="button" onClick={() => galRef.current?.click()} className="btn ghost" style={{ width: 220 }}><Icon name="gallery" />Choose from gallery</button>
             </div>
           )}
           {s.photo === 'checking' && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, color: '#5D5D6B', fontSize: 14 }} aria-live="polite">
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, color: '#4E4566', fontSize: 14 }} aria-live="polite">
               <div className="spinner" /><span>Checking your photo<span className="dots" /></span>
             </div>
           )}
           {(s.photo === 'good' || s.photo === 'bad') && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ width: 250, maxHeight: '80%', aspectRatio: '250 / 290', padding: s.photoUrl ? 10 : 0, background: '#FBF8F2', borderRadius: 6, boxShadow: '0 6px 20px rgba(22,22,29,.12)', transform: 'rotate(-2deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', filter: s.photo === 'bad' && !s.photoUrl ? 'brightness(.35) blur(2.5px)' : 'none' }}>
+              <div style={{ width: 250, maxHeight: '80%', aspectRatio: '250 / 290', padding: s.photoUrl ? 10 : 0, background: '#FBF8F2', borderRadius: 6, boxShadow: 'var(--art-shadow)', transform: 'rotate(-2deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', filter: s.photo === 'bad' && !s.photoUrl ? 'brightness(.35) blur(2.5px)' : 'none' }}>
                 {photo}
               </div>
               {s.photo === 'good' ? <StitchableTag check={s.check} style={{ position: 'absolute', top: 12, left: 12 }} /> : (
@@ -143,7 +143,7 @@ export function Upload() {
               {s.photo === 'good' ? (
                 <button type="button" onClick={() => set({ photo: 'none', photoUrl: null, check: null })} className="tag" style={{ position: 'absolute', bottom: 12, right: 12, height: 40, padding: '0 14px', borderRadius: 20, fontSize: 14, fontWeight: 400 }}><Icon name="replace" size={16} />Replace</button>
               ) : (
-                <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: 14, borderRadius: 20, background: '#FFFFFF', boxShadow: '0 4px 16px rgba(22,22,29,.12)' }}>
+                <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: 14, borderRadius: 20, background: '#FFFFFF', border: '1px solid rgba(0,0,0,.08)' }}>
                   <span style={{ fontSize: 14 }}>Try again in daylight, with the drawing flat.</span>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" className="btn sm" style={{ flex: 1 }} onClick={retake}><Icon name="camera" />Retake</button>

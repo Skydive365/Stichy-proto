@@ -2,19 +2,20 @@
 // artists and phone numbers without touching the screens.
 
 export const COLORS = {
-  peacock: '#0F5E63',
-  marigold: '#E8A33D',
-  ivory: '#FFFDF7',
-  ink: '#16161D',
-  muted: '#5D5D6B',
-  line: '#D9D8E2',
-  soft: '#F6F3EB',
+  // Beadwish "Peach Pop" (Dan, 2026-12-19, mood board 03A)
+  pink: '#D12F7A', // primary buttons, links, selected states (white text)
+  peach: '#FFB38A', // hero, stickers, backgrounds (never under white text)
+  cobalt: '#2747C9', // small pops only
+  night: '#1A1033', // ink
+  cream: '#FFF4EC', // page ground
+  lightPeach: '#FFD9C4', // image and hero tiles
+  muted: '#4E4566',
 };
 
 // Artists. `whatsapp` is a placeholder number in international format
 // with no + or spaces (e.g. 919812345678). Replace with real numbers.
 export const ARTISTS = [
-  { id: 'meena', name: 'Meena', city: 'Pune', styles: 'Flat colour, Outline', price: 'from ₹1,200', bg: '#E3F0EF', fg: '#0F5E63', whatsapp: '910000000001' },
+  { id: 'meena', name: 'Meena', city: 'Pune', styles: 'Flat colour, Outline', price: 'from ₹1,200', bg: '#FCE1EC', fg: '#D12F7A', whatsapp: '910000000001' },
   { id: 'kavita', name: 'Kavita', city: 'Jaipur', styles: 'Thread painting', price: 'from ₹1,800', bg: '#FBEDEA', fg: '#9E2A2B', whatsapp: '910000000002' },
   { id: 'farah', name: 'Farah', city: 'Hyderabad', styles: 'Sashiko', price: 'from ₹1,000', bg: '#E8F3EC', fg: '#1E6B3E', whatsapp: '910000000003' },
   { id: 'lakshmi', name: 'Lakshmi', city: 'Lucknow', styles: 'Chikankari', price: 'from ₹2,200', bg: '#FFF4E5', fg: '#8A4B00', whatsapp: '910000000004' },
@@ -102,17 +103,33 @@ export const PX_PER_CM = { tshirt: 7, hanky: 7.4 };
 export const CM_RANGE = { tshirt: [5, 24], hanky: [3, 14] };
 export const HANKY_BEST_CM = 5;
 
-// Gallery designs on the home screen
+// Gallery designs on the home screen: cut out of Dan's 15 reference photos (public/designs/).
+// Tapping one puts it straight on the T-shirt (no upload or style step). tag = style family filter.
+// Bump IMG_V whenever design images change, so browsers and the Claude preview don't show cached old ones.
+const IMG_V = 3;
 export const GALLERY = [
-  { id: 'rose', title: 'Rose for Aai', artist: 'meena', style: 'Flat colour', tag: 'Florals', bg: '#FFFFFF', h: 206, border: true, price: '₹1,400', hasName: true, name: 'Aai' },
-  { id: 'riya', title: 'Your name, hand-written', artist: 'kavita', style: 'Outline', tag: 'Names', bg: '#FFFFFF', h: 132, border: true, price: '₹900', hasName: true, name: 'Riya' },
-  { id: 'wave', title: 'Wave sleeve', artist: 'farah', style: 'Sashiko', tag: 'Florals', bg: '#22305E', h: 150, price: '₹1,100' },
-  { id: 'cat', title: 'Pet portrait', artist: 'meena', style: 'One colour', tag: 'Pet portraits', bg: '#FFF7F5', h: 196, border: true, price: '₹1,500' },
-  { id: 'heart', title: 'Pearl heart', artist: 'kavita', style: 'Outline + pearls', tag: 'Florals', bg: '#F3F2FA', h: 170, border: true, price: '₹1,300' },
-  { id: 'chikan', title: 'Chikan rose', artist: 'lakshmi', style: 'Chikankari', tag: 'Florals', bg: '#D8D2C6', h: 190, price: '₹2,400' },
+  { id: 'cocktails', title: 'Cocktail trio', artist: 'meena', style: 'Thread painting', tag: 'Thread painting', img: `designs/cocktails.webp?v=${IMG_V}`, w: 448, h: 480, looks: 'paint' },
+  { id: 'giraffe', title: 'Peeking giraffe', artist: 'meena', style: 'Cartoon fill', tag: 'Cartoon fill', img: `designs/giraffe.webp?v=${IMG_V}`, w: 456, h: 480 },
+  { id: 'mountains', title: 'Mountains and moon', artist: 'farah', style: 'Line art · Minimal + accent', tag: 'Line art', img: `designs/mountains.webp?v=${IMG_V}`, w: 480, h: 344, looks: 'line-accent' },
+  { id: 'shell', title: 'Beaded seashell', artist: 'lakshmi', style: 'Beadwork · Full fill', tag: 'Beadwork', img: `designs/shell.webp?v=${IMG_V}`, w: 480, h: 420 },
+  { id: 'am-pm', title: 'AM / PM', artist: 'farah', style: 'Line art · Doodle sketch', tag: 'Line art', img: `designs/am-pm.webp?v=${IMG_V}`, w: 477, h: 480, looks: 'line-doodle' },
+  { id: 'birds', title: 'Birds on a branch', artist: 'lakshmi', style: 'Thread painting', tag: 'Thread painting', img: `designs/birds.webp?v=${IMG_V}`, w: 254, h: 480 },
+  { id: 'pines', title: 'Three pines', artist: 'lakshmi', style: 'Line art · Brush stroke', tag: 'Line art', img: `designs/pines.webp?v=${IMG_V}`, w: 480, h: 354, looks: 'line-doodle' },
+  { id: 'world-map', title: 'World map, one line', artist: 'kavita', style: 'Line art · Single line', tag: 'Line art', img: `designs/world-map.webp?v=${IMG_V}`, w: 480, h: 360 },
+  { id: 'coffee-drip', title: 'Coffee drip', artist: 'kavita', style: 'Line art · Doodle sketch', tag: 'Line art', img: `designs/coffee-drip.webp?v=${IMG_V}`, w: 300, h: 480, looks: 'line-doodle' },
+  { id: 'dove', title: 'Dove of peace', artist: 'lakshmi', style: 'Line art · Single line', tag: 'Line art', img: `designs/dove.webp?v=${IMG_V}`, w: 455, h: 480 },
+  { id: 'flamingo', title: 'Beaded flamingo', artist: 'meena', style: 'Beadwork · Full fill', tag: 'Beadwork', img: `designs/flamingo.webp?v=${IMG_V}`, w: 338, h: 480 },
+  { id: 'heart', title: 'Heart rings', artist: 'farah', style: 'Beadwork · Outline rings', tag: 'Beadwork', img: `designs/heart.webp?v=${IMG_V}`, w: 480, h: 470 },
+  { id: 'snowflake', title: 'Beaded snowflake', artist: 'kavita', style: 'Beadwork · Motif', tag: 'Beadwork', img: `designs/snowflake.webp?v=${IMG_V}`, w: 437, h: 480 },
+  { id: 'evil-eye', title: 'Evil eye with flowers', artist: 'meena', style: 'Beadwork · Full fill', tag: 'Beadwork', img: `designs/evil-eye.webp?v=${IMG_V}`, w: 480, h: 456 },
+  { id: 'pink-cocktail', title: 'Beaded cocktail patch', artist: 'meena', style: 'Beadwork · Full fill', tag: 'Beadwork', img: `designs/pink-cocktail.webp?v=${IMG_V}`, w: 418, h: 480 },
 ];
 
-export const GALLERY_FILTERS = ['All', 'Names', 'Pet portraits', 'Florals', 'Wedding', 'Baby'];
+// Designs with "looks" have one picture per style (designs/<id>/<style id>.webp, made by Dan in Gemini).
+// Tapping them opens the Style screen on that look; the others go straight to the T-shirt.
+export const galleryLook = (g, style) => (g?.looks && STYLES.some((x) => x.id === style) ? `designs/${g.id}/${style}.webp?v=${IMG_V}` : g?.img);
+
+export const GALLERY_FILTERS = ['All', 'Line art', 'Cartoon fill', 'Thread painting', 'Beadwork'];
 
 export const OCCASIONS = ['Birthday', 'Wedding', 'Festival', 'Gift', 'Just for me'];
 export const BUDGETS = ['Under ₹1,000', '₹1,000–2,000', '₹2,000+'];
@@ -120,7 +137,7 @@ export const SUPPLY = { tshirt: ["I'll send mine", 'Artist provides'], hanky: ["
 
 // What each artist replies with, per test scenario (set in Prototype settings)
 export const REPLIES = {
-  change: { tag: 'Suggested a change', tagBg: '#FFF4E5', tagFg: '#8A4B00', price: '₹1,400', date: '6 Jan 2027', note: 'Make the name a little bigger so the letters stitch cleanly.' },
+  change: { tag: 'Suggested a change', tagBg: '#FFF4E5', tagFg: '#8A4B00', price: '₹1,400', date: '6 Jan 2027', note: 'Make the name a little bigger so the letters stitch cleanly.', noteGallery: 'Make the design 2 cm bigger so the details stitch cleanly.' },
   accept: { tag: 'Accepted', tagBg: '#E8F3EC', tagFg: '#1E6B3E', price: '₹1,300', date: '4 Jan 2027', note: 'Lovely design, happy to stitch it as it is.' },
   decline: { tag: "Can't take this one", tagBg: '#FBEDEA', tagFg: '#9E2A2B', note: 'Sorry, I am fully booked until February. Please try another artist.' },
 };

@@ -1,6 +1,6 @@
-# Stichy clickable prototype
+# Beadwish clickable prototype
 
-Mobile web prototype of the Stichy customer app (Vite + React). It opens full screen on a phone and as a phone frame on a computer.
+Mobile web prototype of the Beadwish customer app (formerly Stichy) (Vite + React). It opens full screen on a phone and as a phone frame on a computer.
 
 ## Where to change things
 - Words, artists, WhatsApp numbers, prices, styles, colours, replies: `src/data.js`
@@ -22,6 +22,7 @@ Push to GitHub. Vercel builds it automatically (framework: Vite, no settings nee
 ## AI styles (OpenAI, Gemini as backup)
 When someone uploads a photo, "Choose a style" redraws it in all 9 styles. The call runs on Vercel in `api/stylize.js`, so keys never reach the browser.
 - Main: OpenAI image edit, model `gpt-image-2.6-flare` at `low` quality. Key: `OPENAI_API_KEY` in Vercel (Settings, Environment Variables), then redeploy.
+- **Off switch:** styles only run when `AI_STYLES_ENABLED` is set to `true` in Vercel. Without it (the default) the app makes no OpenAI or Gemini calls and shows the sample art.
 - Change model or quality with `OPENAI_IMAGE_MODEL` (e.g. `gpt-image-2.6-sunburst` for finer detail) and `OPENAI_IMAGE_QUALITY` (`medium`).
 - Backup: if `GEMINI_API_KEY` is also set, Gemini is tried when OpenAI fails.
 Each upload makes 9 image calls, one per style. If a call fails, or you open the prototype inside Claude, the sample rose art is shown instead.

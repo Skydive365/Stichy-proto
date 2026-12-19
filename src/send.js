@@ -2,7 +2,10 @@ import { GALLERY, ITEM_COLOURS, styleById } from './data.js';
 import { artistOf, cmLabel, designCm, fmtDate, itemLabel, go } from './store.jsx';
 import { zoneOf } from './components/Mockup.jsx';
 
-export const styleLabel = (s) => (s.flow === 'gallery' ? GALLERY.find((g) => g.id === s.galleryId)?.style : styleById(s.style).name);
+export const styleLabel = (s) => {
+  const g = s.flow === 'gallery' && GALLERY.find((x) => x.id === s.galleryId);
+  return g && !g.looks ? g.style : styleById(s.style).name;
+};
 export const designTitle = (s) => (s.flow === 'gallery' ? GALLERY.find((g) => g.id === s.galleryId)?.title : 'My own design');
 export const placementLabel = (s) => `${s.pos ? 'Custom spot' : zoneOf(s.item, s.side, s.zone).label}${s.item === 'tshirt' && s.side === 'back' ? ' (back)' : ''} · ${cmLabel(designCm(s))}`;
 export const itemLine = (s) => `${itemLabel(s)} · ${colourName(s)}${s.item === 'tshirt' ? ' · ' + s.size : ''}`;
@@ -12,7 +15,7 @@ export const colourName = (s) => (ITEM_COLOURS[s.item].find((c) => c.id === s.co
 export function sendBrief(s, set) {
   const a = artistOf(s);
   const lines = [
-    `Hi ${a.name}, I found you on Stichy and would like this embroidered${s.version > 1 ? ` (updated brief, version ${s.version})` : ''}:`,
+    `Hi ${a.name}, I found you on Beadwish and would like this embroidered${s.version > 1 ? ` (updated brief, version ${s.version})` : ''}:`,
     `• Design: ${designTitle(s)} (${styleLabel(s)})`,
     `• Item: ${itemLine(s)}`,
     `• Placement: ${placementLabel(s)}`,

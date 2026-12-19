@@ -1,6 +1,7 @@
 // Vercel serverless function: turns the customer's photo into one embroidery style.
 // Uses OpenAI's image edit API (OPENAI_API_KEY). If that key is missing or the call fails and
 // GEMINI_API_KEY is set, it tries Gemini instead. Keys live only in Vercel, never in the app.
+// It only runs when AI_STYLES_ENABLED=true is set in Vercel (default: off, no image API calls).
 import OpenAI, { toFile } from 'openai';
 import { GoogleGenAI } from '@google/genai';
 
@@ -61,6 +62,9 @@ async function withGemini(prompt, mime, data) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
+  // Off switch (Dan, 2026-12-19): no OpenAI or Gemini calls unless AI_STYLES_ENABLED is exactly "true" in Vercel.
+  // While off, the app shows the sample art instead.
+  if (process.env.AI_STYLES_ENABLED !== 'true') return res.status(503).json({ error: 'AI styles are switched off', disabled: true });
   const engines = [process.env.OPENAI_API_KEY && withOpenAI, process.env.GEMINI_API_KEY && withGemini].filter(Boolean);
   if (!engines.length) return res.status(500).json({ error: 'Set OPENAI_API_KEY (or GEMINI_API_KEY) in Vercel' });
   const { image, style } = req.body || {};
