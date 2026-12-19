@@ -164,13 +164,17 @@ textarea.input { height: auto; padding: 14px 16px; font-size: 15px; resize: none
 .poster { height: 100vh; height: 100dvh; overflow: hidden; background: linear-gradient(180deg, #FCD3C3 0%, #FBD0C8 55%, #F9CDD5 100%); color: var(--ink); display: flex; justify-content: center; font-family: var(--head); }
 /* the stage is the 390 x 844 hero board; on a phone it fills the screen, on a laptop it stands in the centre */
 .poster-stage { position: relative; height: 100%; width: min(100vw, calc(100dvh * 390 / 844)); }
-.poster-looks { position: absolute; left: 0; right: 0; top: 12.68%; bottom: 0; }
+.poster-looks { position: absolute; left: 0; right: 0; top: 12.68%; bottom: 0;
+  /* Dan 2026-12-19: in Safari the toolbars make the screen shorter and the headline covered the T-shirt art.
+     Lift the model on shorter screens (up to 72px; more would push her hair into the logo); a full-height 844px screen stays as designed. */
+  transform: translateY(max(-72px, min(0px, calc((100dvh - 844px) * 0.5)))); }
 .poster-look { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; opacity: 0; animation: posterLook 11s linear infinite; }
 .poster-look:first-child { opacity: 1; }
 /* 5 looks x 2.2 s, instant switch (no fade) */
 @keyframes posterLook { 0%, 19.99% { opacity: 1; } 20%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .poster-look { animation: none; } .poster-look:not(:first-child) { display: none; } }
 .poster-fade-top { position: absolute; left: 0; right: 0; top: 0; height: 190px; background: linear-gradient(180deg, #FCD3C3 0%, #FCD3C3 58%, rgba(252,211,195,0) 100%); }
+@media (max-height: 800px) { .poster-fade-top { height: 136px; background: linear-gradient(180deg, #FCD3C3 0%, #FCD3C3 50%, rgba(252,211,195,0) 100%); } }
 .poster-fade-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 330px; background: linear-gradient(180deg, rgba(249,205,213,0) 0%, rgba(249,205,213,.85) 45%, #F9CDD5 70%); }
 .poster-top { position: absolute; left: 0; right: 0; top: calc(48px + env(safe-area-inset-top)); display: flex; justify-content: center; }
 .poster-copy { position: absolute; left: 24px; right: 24px; bottom: calc(36px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; text-align: center; }
