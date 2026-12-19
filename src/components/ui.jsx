@@ -1,3 +1,4 @@
+import { StitchLoader } from './StitchLoader.jsx';
 import { go } from '../store.jsx';
 
 // Stroke icons (24 x 24)
@@ -5,7 +6,7 @@ const P = {
   back: 'M15 18l-6-6 6-6',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
-  undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11',
+  undo: 'M9 13.5L4.5 9 9 4.5M4.5 9h10a5 5 0 0 1 0 10H11',
   expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-3.5-3.5',
   user: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6',
@@ -49,7 +50,7 @@ export function Header({ title, back, step, progress, right }) {
     <header className="hdr">
       <div className="hdr-row">
         {back ? (
-          <button type="button" className="icon-btn" aria-label="Back" onClick={() => (typeof back === 'function' ? back() : go(back))}>
+          <button type="button" className="icon-btn ring" aria-label="Back" onClick={() => (typeof back === 'function' ? back() : go(back))}>
             <Icon name="back" size={22} />
           </button>
         ) : <span className="spacer44" />}
@@ -104,7 +105,7 @@ export function Drawer({ title, onClose, closeIcon = 'close', children, top, max
 // null = no verdict (no photo, check failed, or inside Claude) -> plain "Stitchable by hand".
 export function StitchableTag({ style, check = null }) {
   if (check === 'checking') {
-    return <span className="tag" style={{ ...style, color: '#4E4566' }} aria-live="polite"><span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />Checking stitchability</span>;
+    return <span className="tag" style={{ ...style, color: '#4E4566' }} aria-live="polite"><StitchLoader size={18} />Checking stitchability</span>;
   }
   if (check && check.ok === false && check.issues?.[0]) {
     return <span className="tag warn" style={style} aria-live="polite"><Icon name="warn" size={16} color="#8A4B00" />{check.issues[0].note}</span>;

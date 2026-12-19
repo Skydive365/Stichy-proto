@@ -1,3 +1,4 @@
+import { StitchLoader } from '../components/StitchLoader.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { BEST_SPOT, CM_RANGE, GALLERY, ITEM_COLOURS, SHIRT_SIZES, STYLES, ZONES, galleryLook, styleById } from '../data.js';
 import { cmLabel, designCm, go, isBestSpot, itemLabel, useStore } from '../store.jsx';
@@ -25,7 +26,7 @@ function FullScreen({ title, onClose, children, caption }) {
 
 const UndoBtn = () => {
   const { s, undo } = useStore();
-  return <button type="button" className="icon-btn" aria-label="Undo" disabled={!s.history.length} onClick={undo}><Icon name="undo" /></button>;
+  return <button type="button" className="icon-btn ring" aria-label="Undo" disabled={!s.history.length} onClick={undo}><Icon name="undo" /></button>;
 };
 
 // 5 · Step 1 of 2: choose a style
@@ -59,7 +60,7 @@ export function Style() {
       <div className="tile" style={{ flex: 1, minHeight: 0, margin: '14px 16px 0', background: s.stylesReady ? cur.bg : '#FFE6D8', border: '1px solid #F5E3D8' }}>
         {!s.stylesReady ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, color: '#4E4566', fontSize: 14 }} aria-live="polite">
-            <div className="spinner" /><span>Creating your styles<span className="dots" /></span>
+            <StitchLoader size={64} /><span>Creating your styles<span className="dots" /></span>
           </div>
         ) : (
           <>
@@ -69,7 +70,7 @@ export function Style() {
                 : <Art style={s.style} name={s.name} content={s.content} width="260" height="260" />}
               {busy && (
                 <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,.8)', borderRadius: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: '#4E4566', fontSize: 14 }} aria-live="polite">
-                  <div className="spinner" /><span>Stitching your {cur.name.toLowerCase()}<span className="dots" /></span>
+                  <StitchLoader size={64} /><span>Stitching your {cur.name.toLowerCase()}<span className="dots" /></span>
                 </div>
               )}
               {showName && (
@@ -97,7 +98,7 @@ export function Style() {
                   {gal ? <img src={galleryLook(gal, st.id)} alt="" style={{ width: 60, height: 60, objectFit: 'contain' }} />
                     : s.stylesReady && (aiImage(s, st.id)
                     ? <PhotoArt url={aiImage(s, st.id)} style={st.id} name={s.name} content={s.content} width="60" height="60" />
-                    : s.ai?.[st.id] === 'loading' ? <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2.5 }} />
+                    : s.ai?.[st.id] === 'loading' ? <StitchLoader size={34} />
                       : <Art style={st.id} name={s.name} content={s.content} width="60" height="60" />)}
                 </span>
                 <span style={{ fontSize: 12, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>{st.short}</span>

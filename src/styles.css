@@ -65,6 +65,7 @@ input, textarea { font: inherit; }
 }
 .icon-btn:disabled { color: #C7C7CC; cursor: default; }
 .icon-btn.ring { border: none; background: rgba(255,217,196,.85); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.icon-btn.ring:disabled { background: rgba(255,217,196,.45); color: #C9B8B0; }
 .icon-btn.solid { background: var(--indigo); color: #FFFFFF; }
 .spacer44 { width: 44px; flex: none; }
 .progress { display: flex; gap: 6px; padding: 0 4px; }
@@ -148,6 +149,10 @@ textarea.input { height: auto; padding: 14px 16px; font-size: 15px; resize: none
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .spinner { width: 28px; height: 28px; border-radius: 14px; border: 3px solid #F7C6DA; border-top-color: var(--indigo); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* brand running-stitch loader (StitchLoader.jsx): thicker stitches when small, no needle rings */
+.stitch-loader path { stroke-width: var(--sw); }
+.stitch-loader[data-small] circle { display: none; }
+@media (prefers-reduced-motion: reduce) { .stitch-loader * { animation: none !important; } }
 .dots::after { content: '…'; }
 
 .toast {

@@ -1,3 +1,4 @@
+import { StitchLoader } from '../components/StitchLoader.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ARTISTS, BUDGETS, OCCASIONS, REPLIES, SUPPLY } from '../data.js';
 import { artistOf, designCm, fmtDate, fmtTime, go, itemLabel, useStore } from '../store.jsx';
@@ -76,7 +77,7 @@ export function Review({ query }) {
   return (
     <div className="screen">
       <Header title={s.revising ? `Review version ${s.version}` : 'Review your brief'} back={s.revising ? 'garment' : 'details'}
-        right={<button type="button" className="icon-btn" aria-label="Edit details" onClick={() => go('details')}><Icon name="edit" /></button>} />
+        right={<button type="button" className="icon-btn ring" aria-label="Edit details" onClick={() => go('details')}><Icon name="edit" /></button>} />
       <div className="hs" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px 0' }}>
         <BriefPreview s={s} />
         <div style={{ padding: '8px 4px 0' }}>
@@ -182,7 +183,7 @@ export function Status() {
       </ol>
       {(s.status === 'sent' || s.status === 'opened') && (
         <div style={{ margin: '0 24px', display: 'flex', alignItems: 'center', gap: 12, color: '#4E4566', fontSize: 14 }} aria-live="polite">
-          <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2.5 }} />
+          <StitchLoader size={30} />
           <span>{s.status === 'sent' ? `Waiting for ${artist.name} to open your brief` : `${artist.name} is looking at your brief`}<span className="dots" /></span>
         </div>
       )}

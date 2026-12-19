@@ -1,3 +1,4 @@
+import { StitchLoader } from '../components/StitchLoader.jsx';
 import { useEffect, useRef } from 'react';
 import { BEST_SPOT } from '../data.js';
 import { go, useStore } from '../store.jsx';
@@ -129,7 +130,7 @@ export function Upload() {
           )}
           {s.photo === 'checking' && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, color: '#4E4566', fontSize: 14 }} aria-live="polite">
-              <div className="spinner" /><span>Checking your photo<span className="dots" /></span>
+              <StitchLoader size={64} /><span>Checking your photo<span className="dots" /></span>
             </div>
           )}
           {(s.photo === 'good' || s.photo === 'bad') && (
