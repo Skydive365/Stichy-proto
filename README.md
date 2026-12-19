@@ -19,12 +19,11 @@ Install Node.js, then in this folder run `npm install` and `npm run dev`.
 ## Publish
 Push to GitHub. Vercel builds it automatically (framework: Vite, no settings needed).
 
-## AI styles (Gemini)
-When someone uploads a photo, "Choose a style" asks Gemini to redraw it in the style library (Line art, Cartoon fill, Thread painting, Beadwork and their variants). The call runs on Vercel in `api/stylize.js`, so the key never reaches the browser.
-1. Get a key at Google AI Studio (aistudio.google.com, "Get API key").
-2. In Vercel: your project, Settings, Environment Variables. Add `GEMINI_API_KEY` with the key, for all environments. Save.
-3. Deployments, the latest one, "Redeploy".
-Optional: `GEMINI_IMAGE_MODEL` picks another model (default `gemini-3.1-flash-lite-image`, the fastest; `gemini-3.1-flash-image` gives higher quality).
+## AI styles (OpenAI, Gemini as backup)
+When someone uploads a photo, "Choose a style" redraws it in all 9 styles. The call runs on Vercel in `api/stylize.js`, so keys never reach the browser.
+- Main: OpenAI image edit, model `gpt-image-2.6-flare` at `low` quality. Key: `OPENAI_API_KEY` in Vercel (Settings, Environment Variables), then redeploy.
+- Change model or quality with `OPENAI_IMAGE_MODEL` (e.g. `gpt-image-2.6-sunburst` for finer detail) and `OPENAI_IMAGE_QUALITY` (`medium`).
+- Backup: if `GEMINI_API_KEY` is also set, Gemini is tried when OpenAI fails.
 Each upload makes 9 image calls, one per style. If a call fails, or you open the prototype inside Claude, the sample rose art is shown instead.
 Style prompts live in `STYLE_PROMPTS` in `api/stylize.js` (one per style).
 

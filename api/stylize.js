@@ -1,9 +1,15 @@
-// Vercel serverless function: turns the customer's photo into one embroidery style with Gemini.
-// The key lives only in Vercel (Settings > Environment Variables > GEMINI_API_KEY), never in the app.
+// Vercel serverless function: turns the customer's photo into one embroidery style.
+// Uses OpenAI's image edit API (OPENAI_API_KEY). If that key is missing or the call fails and
+// GEMINI_API_KEY is set, it tries Gemini instead. Keys live only in Vercel, never in the app.
+import OpenAI, { toFile } from 'openai';
 import { GoogleGenAI } from '@google/genai';
 
-// Fast, low-cost image editing model ("Nano Banana 2 Lite"). Swap for 'gemini-3.1-flash-image' for higher quality.
-const MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-lite-image';
+// OpenAI: "flare" is the fast model for quick iterations; low quality keeps each image cheap.
+// Override with OPENAI_IMAGE_MODEL (e.g. 'gpt-image-2.6-sunburst') and OPENAI_IMAGE_QUALITY ('medium').
+const OPENAI_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
+const OPENAI_QUALITY = process.env.OPENAI_IMAGE_QUALITY || 'low';
+// Gemini backup ("Nano Banana 2 Lite")
+const GEMINI_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-lite-image';
 
 const BASE = 'Redraw the main subject of this photo as a hand embroidery design, as if photographed flat and straight-on. '
   + 'Keep the subject recognisable and simple enough to stitch by hand. Show only the embroidered design, centred, '
@@ -24,26 +30,54 @@ export const STYLE_PROMPTS = {
   'bead-motif': `${BEAD} Motif: an open, airy version of the subject made from lines and small clusters of beads in one main colour with pearl highlights, fabric visible between the beads, like a beaded snowflake.`,
 };
 
+async function withOpenAI(prompt, mime, data) {
+  const client = new OpenAI(); // reads OPENAI_API_KEY
+  const ext = mime.split('/')[1].replace('jpeg', 'jpg');
+  const out = await client.images.edit({
+    model: OPENAI_MODEL,
+    image: await toFile(Buffer.from(data, 'base64'), `photo.${ext}`, { type: mime }),
+    prompt,
+    size: '1024x1024',
+    quality: OPENAI_QUALITY,
+    output_format: 'jpeg',
+    n: 1,
+  });
+  const b64 = out.data?.[0]?.b64_json;
+  if (!b64) throw new Error('No image came back from OpenAI');
+  return `data:image/jpeg;base64,${b64}`;
+}
+
+async function withGemini(prompt, mime, data) {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const out = await ai.models.generateContent({
+    model: GEMINI_MODEL,
+    contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: mime, data } }] }],
+    config: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1' } },
+  });
+  const part = out.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+  if (!part) throw new Error('No image came back from Gemini');
+  return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
-  if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'GEMINI_API_KEY is not set in Vercel' });
-  try {
-    const { image, style } = req.body || {};
-    const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(image || '');
-    if (!m || !STYLE_PROMPTS[style]) return res.status(400).json({ error: 'Send image (data URL) and a known style' });
-    if (m[2].length > 3_000_000) return res.status(413).json({ error: 'Image too large' });
+  const engines = [process.env.OPENAI_API_KEY && withOpenAI, process.env.GEMINI_API_KEY && withGemini].filter(Boolean);
+  if (!engines.length) return res.status(500).json({ error: 'Set OPENAI_API_KEY (or GEMINI_API_KEY) in Vercel' });
+  const { image, style } = req.body || {};
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i.exec(image || '');
+  if (!m || !STYLE_PROMPTS[style]) return res.status(400).json({ error: 'Send image (JPEG, PNG or WebP data URL) and a known style' });
+  if (m[2].length > 3_000_000) return res.status(413).json({ error: 'Image too large' });
 
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const out = await ai.models.generateContent({
-      model: MODEL,
-      contents: [{ role: 'user', parts: [{ text: `${BASE} ${STYLE_PROMPTS[style]}` }, { inlineData: { mimeType: m[1], data: m[2] } }] }],
-      config: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1' } },
-    });
-    const part = out.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-    if (!part) return res.status(502).json({ error: 'No image came back' });
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ image: `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}` });
-  } catch (e) {
-    return res.status(502).json({ error: String(e?.message || e).slice(0, 300) });
+  const prompt = `${BASE} ${STYLE_PROMPTS[style]}`;
+  const errors = [];
+  for (const run of engines) {
+    try {
+      const url = await run(prompt, m[1].toLowerCase(), m[2]);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({ image: url });
+    } catch (e) {
+      errors.push(String(e?.status ? `${e.status} ${e.message}` : e?.message || e).slice(0, 200));
+    }
   }
+  return res.status(502).json({ error: errors.join(' | ') });
 }
