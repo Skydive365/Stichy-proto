@@ -4,6 +4,7 @@ import { go, useStore } from '../store.jsx';
 import { Mockup } from '../components/Mockup.jsx';
 import { Art } from '../components/Art.jsx';
 import { Header, Icon, StitchableTag } from '../components/ui.jsx';
+import { checkStitch } from '../ai.js';
 
 // 2 · What are you making?
 export function Item() {
@@ -90,8 +91,11 @@ export function Upload() {
     let res = null; try { res = await readPhoto(file); } catch { /* unreadable file */ }
     const forcedDark = s.settings.photo === 'dark' && !s.photoRetaken;
     const bad = !res || res.light < 60 || forcedDark;
-    timer.current = setTimeout(() => set({ photo: bad ? 'bad' : 'good', photoUrl: res?.url || null, ai: {}, photoRetaken: bad ? s.photoRetaken : false }),
+    // Claude's stitchability check runs alongside; if it fails the tag just says "Stitchable by hand"
+    const verdict = bad ? null : checkStitch(res.url);
+    timer.current = setTimeout(() => set({ photo: bad ? 'bad' : 'good', photoUrl: res?.url || null, ai: {}, photoRetaken: bad ? s.photoRetaken : false, check: bad ? null : 'checking' }),
       Math.max(0, 1200 - (Date.now() - started)));
+    if (verdict) verdict.then((v) => set((p) => (p.photoUrl === res.url ? { check: v } : {})));
   };
   const retake = () => { set({ photoRetaken: true }); camRef.current?.click(); };
 
@@ -133,11 +137,11 @@ export function Upload() {
               <div style={{ width: 250, maxHeight: '80%', aspectRatio: '250 / 290', padding: s.photoUrl ? 10 : 0, background: '#FBF8F2', borderRadius: 6, boxShadow: '0 6px 20px rgba(22,22,29,.12)', transform: 'rotate(-2deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', filter: s.photo === 'bad' && !s.photoUrl ? 'brightness(.35) blur(2.5px)' : 'none' }}>
                 {photo}
               </div>
-              {s.photo === 'good' ? <StitchableTag style={{ position: 'absolute', top: 12, left: 12 }} /> : (
+              {s.photo === 'good' ? <StitchableTag check={s.check} style={{ position: 'absolute', top: 12, left: 12 }} /> : (
                 <span className="tag warn" style={{ position: 'absolute', top: 12, left: 12 }}><Icon name="warn" size={16} color="#8A4B00" />Too dark to see the lines</span>
               )}
               {s.photo === 'good' ? (
-                <button type="button" onClick={() => set({ photo: 'none', photoUrl: null })} className="tag" style={{ position: 'absolute', bottom: 12, right: 12, height: 40, padding: '0 14px', borderRadius: 20, fontSize: 14, fontWeight: 400 }}><Icon name="replace" size={16} />Replace</button>
+                <button type="button" onClick={() => set({ photo: 'none', photoUrl: null, check: null })} className="tag" style={{ position: 'absolute', bottom: 12, right: 12, height: 40, padding: '0 14px', borderRadius: 20, fontSize: 14, fontWeight: 400 }}><Icon name="replace" size={16} />Replace</button>
               ) : (
                 <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 8, padding: 14, borderRadius: 20, background: '#FFFFFF', boxShadow: '0 4px 16px rgba(22,22,29,.12)' }}>
                   <span style={{ fontSize: 14 }}>Try again in daylight, with the drawing flat.</span>

@@ -100,7 +100,15 @@ export function Drawer({ title, onClose, closeIcon = 'close', children, top, max
   );
 }
 
-export function StitchableTag({ style }) {
+// Stitchability tag. `check` is Claude's verdict on the photo (see api/stitchcheck.js):
+// null = no verdict (no photo, check failed, or inside Claude) -> plain "Stitchable by hand".
+export function StitchableTag({ style, check = null }) {
+  if (check === 'checking') {
+    return <span className="tag" style={{ ...style, color: '#5D5D6B' }} aria-live="polite"><span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />Checking stitchability</span>;
+  }
+  if (check && check.ok === false && check.issues?.[0]) {
+    return <span className="tag warn" style={style} aria-live="polite"><Icon name="warn" size={16} color="#8A4B00" />{check.issues[0].note}</span>;
+  }
   return <span className="tag ok" style={style}><Icon name="check" size={16} sw={2.4} color="#1E6B3E" />Stitchable by hand</span>;
 }
 

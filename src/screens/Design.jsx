@@ -79,7 +79,7 @@ export function Style() {
                 </label>
               )}
             </div>
-            <StitchableTag style={{ position: 'absolute', top: 14, left: 14 }} />
+            <StitchableTag check={s.content === 'name' || s.flow !== 'create' ? null : s.check} style={{ position: 'absolute', top: 14, left: 14 }} />
             <button type="button" className="icon-btn ring corner-btn" aria-label="View full screen" onClick={() => setFull(true)}><Icon name="expand" size={18} /></button>
           </>
         )}

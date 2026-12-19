@@ -27,3 +27,9 @@ When someone uploads a photo, "Choose a style" asks Gemini to redraw it in the s
 Optional: `GEMINI_IMAGE_MODEL` picks another model (default `gemini-3.1-flash-lite-image`, the fastest; `gemini-3.1-flash-image` gives higher quality).
 Each upload makes 9 image calls, one per style. If a call fails, or you open the prototype inside Claude, the sample rose art is shown instead.
 Style prompts live in `STYLE_PROMPTS` in `api/stylize.js` (one per style).
+
+## Stitchability check (Claude)
+After a photo is uploaded, `api/stitchcheck.js` asks Claude (model `claude-opus-5-5`, override with `ANTHROPIC_MODEL`) whether it can be hand-stitched as it is: too detailed, writing too small, low contrast, busy background, blurry, too many colours. The tag on the photo and on "Choose a style" then shows "Stitchable by hand" or a short warning. If the check fails, or you open the prototype inside Claude, it quietly shows "Stitchable by hand".
+1. Get a key at platform.claude.com (Settings, API keys).
+2. In Vercel: Settings, Environment Variables, add `ANTHROPIC_API_KEY`. Save, then redeploy.
+One check per upload, at low effort.

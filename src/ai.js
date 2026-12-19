@@ -33,3 +33,15 @@ export const aiImage = (s, style = s.style) => {
   const v = s.flow === 'create' && s.content !== 'name' && s.ai?.[style];
   return v && v.startsWith('data:') ? v : null;
 };
+
+// Claude's stitchability check (api/stitchcheck.js). Resolves to { ok, issues } or null when it can't run.
+let checkOff = false;
+export async function checkStitch(photoUrl) {
+  if (checkOff || !photoUrl) return null;
+  try {
+    const r = await fetch('api/stitchcheck', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photoUrl }) });
+    if (r.status === 404 || r.status === 405) { checkOff = true; return null; }
+    const j = await r.json().catch(() => null);
+    return r.ok && j && typeof j.ok === 'boolean' ? j : null;
+  } catch { checkOff = true; return null; } // no server here (e.g. inside Claude): skip quietly
+}

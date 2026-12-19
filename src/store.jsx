@@ -38,12 +38,13 @@ export const INITIAL = {
   history: [],
   ai: {}, // style id -> generated image (data URL), 'loading' or 'failed'. Not saved between visits.
   // Test scenarios for the person running a session (Prototype settings on Home)
+  check: null, // Claude's stitchability verdict on the photo: null | 'checking' | { ok, issues }
   settings: { reply: 'change', photo: 'auto' },
 };
 
 const KEY = 'stichy-proto-v3';
 const load = () => {
-  try { const s = JSON.parse(sessionStorage.getItem(KEY)); return s ? { ...INITIAL, ...s, ai: {}, history: [] } : INITIAL; } catch { return INITIAL; }
+  try { const s = JSON.parse(sessionStorage.getItem(KEY)); return s ? { ...INITIAL, ...s, ai: {}, history: [], check: s.check === 'checking' ? null : s.check } : INITIAL; } catch { return INITIAL; }
 };
 
 const Ctx = createContext(null);

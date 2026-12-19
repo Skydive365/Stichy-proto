@@ -10,7 +10,7 @@ const artistName = (id) => ARTISTS.find((a) => a.id === id).name;
 // -> Choose a style -> See it on your T-shirt -> Order details -> Review -> Choose your artist -> ...
 export const startFlow = (set) => {
   set({ flow: 'create', galleryId: null, status: 'draft', version: 1, revising: false, nameBig: false, declined: [],
-    item: 'tshirt', content: 'both', photo: 'none', photoUrl: null, photoRetaken: false, name: 'Aai', style: 'cartoon', colour: 'white', size: 'M',
+    item: 'tshirt', content: 'both', photo: 'none', photoUrl: null, check: null, photoRetaken: false, name: 'Aai', style: 'cartoon', colour: 'white', size: 'M',
     side: 'front', zone: 'left', cm: null, stylesReady: false, history: [] });
   go('item');
 };
