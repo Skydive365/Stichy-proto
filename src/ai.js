@@ -1,0 +1,35 @@
+import { STYLES } from './data.js';
+
+// Asks our Vercel function (api/stylize.js) to turn the photo into an embroidery style.
+// Inside Claude, or if the key is missing, it fails and the app shows the sample art instead.
+let off = false;
+export async function stylize(photoUrl, style) {
+  if (off) throw new Error('AI is not available here');
+  let r;
+  try {
+    r = await fetch('api/stylize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photoUrl, style }) });
+  } catch (e) { off = true; throw e; } // no server here (e.g. inside Claude)
+  if (r.status === 404 || r.status === 405) { off = true; throw new Error('No AI server'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.image) throw new Error(j.error || 'Styling failed');
+  return j.image;
+}
+
+// Styles one variant (skips it if it is already done or under way).
+export function stylizeOne(s, set, id) {
+  if (!s.photoUrl || s.content === 'name' || s.ai?.[id]) return;
+  set((p) => ({ ai: { ...p.ai, [id]: 'loading' } }));
+  stylize(s.photoUrl, id)
+    .then((url) => set((p) => ({ ai: { ...p.ai, [id]: url } })))
+    .catch(() => set((p) => ({ ai: { ...p.ai, [id]: 'failed' } })));
+}
+
+// After an upload: one image per style (9), so the whole style row fills in with real previews.
+export function stylizeAll(s, set) {
+  STYLES.forEach(({ id }) => stylizeOne(s, set, id));
+}
+
+export const aiImage = (s, style = s.style) => {
+  const v = s.flow === 'create' && s.content !== 'name' && s.ai?.[style];
+  return v && v.startsWith('data:') ? v : null;
+};
