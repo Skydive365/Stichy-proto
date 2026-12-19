@@ -1,7 +1,7 @@
 import { StitchLoader } from '../components/StitchLoader.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ARTISTS, GALLERY, ITEM_COLOURS, OCCASIONS, REPLIES } from '../data.js';
-import { artistOf, autoCm, designCm, fmtDate, fmtTime, go, itemLabel, useStore } from '../store.jsx';
+import { artistOf, designCm, fmtDate, fmtTime, go, itemLabel, useStore } from '../store.jsx';
 import { OrderMockup } from '../components/Mockup.jsx';
 import { Art, GalleryArt } from '../components/Art.jsx';
 import { Avatar, Chips, Drawer, Header, Icon, WhatsAppIcon } from '../components/ui.jsx';
@@ -105,7 +105,7 @@ const Down = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 export function Details() {
   const { s, set } = useStore();
   const [open, setOpen] = useState(null); // 'date' | 'occasion' | null
-  const pickSize = (v) => set({ size: v, cm: s.cm ?? autoCm(s) }); // keep the design size the customer approved
+  const pickSize = (v) => set({ size: v });
   return (
     <div className="screen">
       <Header title="Order details" back="garment" />
@@ -240,7 +240,6 @@ export function Review({ query }) {
       <div className="hs" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px 8px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="tile" style={{ height: 176, borderRadius: 24, flex: 'none' }}>
           <OrderMockup s={s} crop />
-          <span style={{ position: 'absolute', left: 12, bottom: 12, height: 28, padding: '0 12px', borderRadius: 9999, background: 'rgba(255,255,255,.85)', display: 'flex', alignItems: 'center', fontSize: 12, color: '#4E4566' }}>Concept preview, not finished work</span>
         </div>
         <ReviewCard title="Your design" onEdit={() => go(designEditRoute(s))}>
           <ReviewRow icon="brush" label="Style" value={styleLabel(s)} />

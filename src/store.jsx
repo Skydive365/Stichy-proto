@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { ARTISTS, BEST_SPOT, HANKY_BEST_CM, SHIRT_SIZES } from './data.js';
+import { ARTISTS, BEST_SPOT, HANKY_BEST_CM, SIZE_PRESETS, ZONES } from './data.js';
 
 // ---------- State shared across every screen ----------
 export const INITIAL = {
@@ -79,7 +79,25 @@ export const useStore = () => useContext(Ctx);
 
 // ---------- Derived values ----------
 export const artistOf = (s) => ARTISTS.find((a) => a.id === s.artistId) || ARTISTS[0];
-export const autoCm = (s) => (s.item === 'tshirt' ? SHIRT_SIZES[s.size] || 8 : HANKY_BEST_CM);
+// Best design size for a spot (the M preset); the customer's T-shirt size no longer changes the art
+export const bestCm = (item, side, zone) => {
+  const z = (ZONES[item][side] || ZONES[item].front).find((x) => x.id === zone);
+  return z?.best ?? (item === 'tshirt' ? 8 : HANKY_BEST_CM);
+};
+export const autoCm = (s) => bestCm(s.item, s.side, s.zone);
+export const presetCm = (best, f) => Math.max(2, Math.min(28, Math.round(best * f)));
+// Which preset (XS..XL) the current design size matches, or null for a custom size
+export const presetOf = (s) => {
+  if (s.cm == null) return 'M';
+  const best = autoCm(s);
+  return SIZE_PRESETS.find(([, f]) => presetCm(best, f) === s.cm)?.[0] || null;
+};
+// cm for the same preset at another spot (keeps XS..XL when the spot changes)
+export const cmForSpot = (s, side, zone) => {
+  const key = presetOf(s);
+  if (!key || key === 'M') return null;
+  return presetCm(bestCm(s.item, side, zone), SIZE_PRESETS.find(([k]) => k === key)[1]);
+};
 export const designCm = (s) => s.cm ?? autoCm(s);
 export const cmLabel = (cm) => `${cm} × ${Math.round(cm * 0.75)} cm`;
 export const itemLabel = (s) => (s.item === 'tshirt' ? 'T-shirt' : 'Handkerchief');

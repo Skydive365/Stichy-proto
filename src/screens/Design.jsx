@@ -1,7 +1,7 @@
 import { StitchLoader } from '../components/StitchLoader.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { BEST_SPOT, CM_RANGE, GALLERY, ITEM_COLOURS, PX_PER_CM, STYLES, ZONES, galleryLook, styleById } from '../data.js';
-import { cmLabel, designCm, go, isBestSpot, itemLabel, useStore } from '../store.jsx';
+import { BEST_SPOT, GALLERY, ITEM_COLOURS, PX_PER_CM, SIZE_PRESETS, STYLES, ZONES, galleryLook, styleById } from '../data.js';
+import { autoCm, cmForSpot, cmLabel, designCm, go, isBestSpot, itemLabel, presetCm, presetOf, useStore } from '../store.jsx';
 import { OrderMockup } from '../components/Mockup.jsx';
 import { Art, GalleryArt, PhotoArt } from '../components/Art.jsx';
 import { aiImage, stylizeAll } from '../ai.js';
@@ -65,7 +65,7 @@ export function Style() {
     : <Art style={s.style} name={s.name} content={s.content} {...props} />);
   // name editor over the art: positions in the chest viewBox (art box x92 y62 w116 h124, art scaled 0.58)
   const nameBox = nameOnly ? { x: 101, y: 109, w: 98, h: 30, fs: 26 } : { x: 112, y: 160, w: 76, h: 22, fs: 16 };
-  const tabStyle = (on) => ({ height: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 13, fontFamily: 'inherit', color: on ? '#1A1033' : '#4E4566', fontWeight: on ? 600 : 400, boxShadow: on ? 'inset 0 -2px 0 #D12F7A' : 'none', marginBottom: -1, cursor: 'pointer' });
+  const tabStyle = (on) => ({ height: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 13, fontFamily: 'inherit', color: on ? '#1A1033' : '#4E4566', fontWeight: on ? 600 : 400, backgroundImage: on ? 'linear-gradient(#D12F7A, #D12F7A)' : 'none', backgroundRepeat: 'no-repeat', backgroundPosition: 'left bottom', backgroundSize: '100% 2px', boxShadow: 'none', marginBottom: -1, cursor: 'pointer' });
 
   return (
     <div className="screen">
@@ -172,15 +172,14 @@ export function Garment() {
   const tileRef = useRef(null), drag = useRef(null);
   const tshirt = s.item === 'tshirt';
   const cm = designCm(s);
-  const [min, max] = CM_RANGE[s.item];
   const direct = s.flow === 'gallery' && !GALLERY.find((g) => g.id === s.galleryId)?.looks; // straight from Home, no Style step
   const back = direct ? 'home' : 'style';
   const sides = Object.keys(ZONES[s.item]);
   const zones = ZONES[s.item][s.side] || ZONES[s.item].front;
   const best = BEST_SPOT[s.item];
+  const presetKey = presetOf(s);
   const resetBest = () => setDesign({ side: best.side, zone: best.zone, cm: null, pos: null });
-  const flip = () => { const sd = s.side === 'front' ? 'back' : 'front'; setDesign({ side: sd, zone: ZONES[s.item][sd][0].id, pos: null }); };
-  const setCm = (v) => setDesign({ cm: Math.max(min, Math.min(max, v)) });
+  const flip = () => { const sd = s.side === 'front' ? 'back' : 'front'; const zid = ZONES[s.item][sd][0].id; setDesign({ side: sd, zone: zid, pos: null, cm: cmForSpot(s, sd, zid) }); };
 
   // Free drag: grab the art (or its badge) and move it anywhere on the shirt
   const toSvg = (e) => {
@@ -206,9 +205,8 @@ export function Garment() {
     set({ pos: { cx: Math.min(box[2], Math.max(box[0], p.x - drag.current.dx)), cy: Math.min(box[3], Math.max(box[1], p.y - drag.current.dy)) } });
   };
   const onUp = () => { drag.current = null; };
-  const tabStyle = (on) => ({ height: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 13, fontFamily: 'inherit', color: on ? '#1A1033' : '#4E4566', fontWeight: on ? 600 : 400, boxShadow: on ? 'inset 0 -2px 0 #D12F7A' : 'none', marginBottom: -1, cursor: 'pointer' });
+  const tabStyle = (on) => ({ height: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 13, fontFamily: 'inherit', color: on ? '#1A1033' : '#4E4566', fontWeight: on ? 600 : 400, backgroundImage: on ? 'linear-gradient(#D12F7A, #D12F7A)' : 'none', backgroundRepeat: 'no-repeat', backgroundPosition: 'left bottom', backgroundSize: '100% 2px', boxShadow: 'none', marginBottom: -1, cursor: 'pointer' });
   const chip = (on) => ({ flex: 'none', whiteSpace: 'nowrap', height: 40, padding: '0 16px', borderRadius: 9999, fontSize: 14, fontFamily: 'inherit', background: '#FFFFFF', cursor: 'pointer', ...(on ? { fontWeight: 600, color: '#D12F7A', border: '2px solid #D12F7A' } : { fontWeight: 400, color: '#1A1033', border: '1px solid #EBD5C8' }) });
-  const round = { width: 40, height: 40, borderRadius: 20, border: '1px solid #EBD5C8', background: '#FFFFFF', fontSize: 22, lineHeight: 1, padding: 0, flex: 'none', color: '#1A1033', cursor: 'pointer' };
   const other = s.side === 'front' ? 'back' : 'front';
 
   return (
@@ -239,18 +237,22 @@ export function Garment() {
             <div role="radiogroup" aria-label={`Where on the ${tshirt ? 'T-shirt' : 'handkerchief'}`} className="hs" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '2px 20px' }}>
               {zones.map((z) => {
                 const on = !s.pos && s.zone === z.id;
-                return <button key={z.id} type="button" role="radio" aria-checked={on} style={chip(on)} onClick={() => on || setDesign({ zone: z.id, pos: null })}>{z.label}</button>;
+                return <button key={z.id} type="button" role="radio" aria-checked={on} style={chip(on)} onClick={() => on || setDesign({ zone: z.id, pos: null, cm: cmForSpot(s, s.side, z.id) })}>{z.label}</button>;
               })}
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
-                <button type="button" aria-label="Smaller" style={round} disabled={cm <= min} onClick={() => setCm(cm - 1)}>−</button>
-                <input type="range" aria-label="Design size" min={min} max={max} step="1" value={cm} onChange={(e) => setCm(Number(e.target.value))} style={{ flex: 1, height: 32, margin: 0, accentColor: '#D12F7A' }} />
-                <button type="button" aria-label="Bigger" style={round} disabled={cm >= max} onClick={() => setCm(cm + 1)}>+</button>
-                <span style={{ width: 76, textAlign: 'right', fontSize: 15, fontWeight: 600, color: '#D12F7A', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{cmLabel(cm)}</span>
-              </div>
-              {cm < (tshirt ? 6 : 4) && <span style={{ padding: '0 20px', fontSize: 12, color: '#8A4B00' }}>Small sizes lose fine detail.</span>}
+            <div role="radiogroup" aria-label="Design size" style={{ display: 'flex', gap: 6, padding: '0 16px' }}>
+              {SIZE_PRESETS.map(([k, f]) => {
+                const v = presetCm(autoCm(s), f), on = presetKey === k;
+                return (
+                  <button key={k} type="button" role="radio" aria-checked={on} aria-label={`${k}, ${cmLabel(v)}`} onClick={() => on || setDesign({ cm: f === 1 ? null : v })}
+                    style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 14, background: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, padding: 0,
+                      ...(on ? { border: '2px solid #D12F7A', color: '#D12F7A', fontWeight: 600 } : { border: '1px solid #EBD5C8', color: '#1A1033', fontWeight: 400 }) }}>
+                    <span style={{ fontSize: 15 }}>{k}</span>
+                    <span style={{ fontSize: 11, fontWeight: 400, color: '#4E4566', whiteSpace: 'nowrap' }}>{v}×{Math.round(v * 0.75)} cm</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

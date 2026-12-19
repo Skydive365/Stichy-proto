@@ -77,15 +77,15 @@ export const SHIRT_SIZES = { S: 7, M: 8, L: 9, XL: 10, XXL: 11 };
 export const ZONES = {
   tshirt: {
     front: [
-      { id: 'left', label: 'Left chest', cx: 194, cy: 110 },
-      { id: 'centre', label: 'Centre', cx: 150, cy: 160 },
-      { id: 'right', label: 'Right chest', cx: 106, cy: 110 },
-      { id: 'sleeve', label: 'Sleeve', cx: 246, cy: 118 },
+      { id: 'left', label: 'Left chest', cx: 194, cy: 110, best: 8 },
+      { id: 'centre', label: 'Centre', cx: 150, cy: 160, best: 18 },
+      { id: 'right', label: 'Right chest', cx: 106, cy: 110, best: 8 },
+      { id: 'sleeve', label: 'Sleeve', cx: 246, cy: 118, best: 4 },
     ],
     back: [
-      { id: 'neck', label: 'Below collar', cx: 150, cy: 70 },
-      { id: 'upper', label: 'Upper back', cx: 150, cy: 120 },
-      { id: 'centreb', label: 'Centre back', cx: 150, cy: 190 },
+      { id: 'neck', label: 'Below collar', cx: 150, cy: 70, best: 6 },
+      { id: 'upper', label: 'Upper back', cx: 150, cy: 120, best: 14 },
+      { id: 'centreb', label: 'Centre back', cx: 150, cy: 190, best: 20 },
     ],
   },
   hanky: {
@@ -100,6 +100,8 @@ export const ZONES = {
 
 export const BEST_SPOT = { tshirt: { side: 'front', zone: 'left' }, hanky: { side: 'front', zone: 'corner' } };
 export const PX_PER_CM = { tshirt: 7, hanky: 7.4 };
+// Design size presets on the T-shirt step: factor of the spot's best size (M = best)
+export const SIZE_PRESETS = [['XS', 0.5], ['S', 0.75], ['M', 1], ['L', 1.5], ['XL', 2]];
 export const CM_RANGE = { tshirt: [4, 24], hanky: [3, 14] };
 export const HANKY_BEST_CM = 5;
 

@@ -29,8 +29,11 @@ export function Mockup({ item = 'tshirt', colour = 'white', side = 'front', zone
   const cx = pos ? pos.cx : z.cx, cy = pos ? pos.cy : z.cy;
   const x = cx - w / 2, y = cy - w / 2;
   const zones = ZONES[item][side] || ZONES[item].front;
+  // crop: a chest close-up around the art (Review); big art gets a taller window so it never gets cut
+  const ch = Math.min(330, Math.max(170, w + 24));
+  const cropVb = crop && item === 'tshirt' ? `0 ${Math.max(-2, Math.min(328 - ch, cy - ch / 2))} 300 ${ch}` : null;
   return (
-    <svg className="fill" viewBox={crop && item === 'tshirt' ? `0 ${Math.max(-2, Math.min(160, cy - 85))} 300 170` : p.vb} preserveAspectRatio={item === 'hanky' ? 'xMidYMid meet' : 'xMidYMid slice'} role="img" aria-label={label}>
+    <svg className="fill" viewBox={cropVb || p.vb} preserveAspectRatio={item === 'hanky' || (cropVb && w + 24 > 170) ? 'xMidYMid meet' : 'xMidYMid slice'} role="img" aria-label={label}>
       <defs>
         <linearGradient id={`wall${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" stopColor="#D5CBBF" /><stop offset="1" stopColor="#BBAE9E" /></linearGradient>
         <filter id={`tint${uid}`} colorInterpolationFilters="sRGB">
