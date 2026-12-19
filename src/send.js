@@ -22,8 +22,6 @@ export function sendBrief(s, set) {
     s.content !== 'image' && s.name ? `• Name: ${s.name}` : null,
     `• Occasion: ${s.occasion}`,
     `• Need it by: ${fmtDate(s.date)}`,
-    `• Budget: ${s.budget}`,
-    `• ${itemLabel(s)}: ${s.supply}`,
     s.notes ? `• Notes: ${s.notes}` : null,
   ].filter(Boolean);
   const url = `https://wa.me/${a.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;

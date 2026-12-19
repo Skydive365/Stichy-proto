@@ -1,11 +1,11 @@
 import { StitchLoader } from '../components/StitchLoader.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { BEST_SPOT, CM_RANGE, GALLERY, ITEM_COLOURS, SHIRT_SIZES, STYLES, ZONES, galleryLook, styleById } from '../data.js';
+import { BEST_SPOT, CM_RANGE, GALLERY, ITEM_COLOURS, PX_PER_CM, STYLES, ZONES, galleryLook, styleById } from '../data.js';
 import { cmLabel, designCm, go, isBestSpot, itemLabel, useStore } from '../store.jsx';
 import { OrderMockup } from '../components/Mockup.jsx';
 import { Art, GalleryArt, PhotoArt } from '../components/Art.jsx';
 import { aiImage, stylizeAll } from '../ai.js';
-import { Drawer, Header, Icon, StitchableTag } from '../components/ui.jsx';
+import { Header, Icon } from '../components/ui.jsx';
 import { colourName } from '../send.js';
 
 function FullScreen({ title, onClose, children, caption }) {
@@ -54,146 +54,146 @@ export function Style() {
   const item = itemLabel(s);
   const gal = s.flow === 'gallery' ? GALLERY.find((g) => g.id === s.galleryId) : null; // artist design with a look per style
 
+  const tshirt = s.item === 'tshirt';
+  const colours = ITEM_COLOURS[s.item];
+  const col = colours.find((c) => c.id === s.colour) || colours[0];
+  const dark = col.id === 'black' || col.id === 'navy';
+  const lineLike = s.style.startsWith('line') || s.style === 'bead-rings';
+  const [tab, setTab] = useState('style'); // 'style' | 'colour' (Dan 2026-12-19, canvas version C)
+  const artEl = (props) => (gal ? <GalleryArt id={gal.id} style={s.style} {...props} />
+    : curUrl ? <PhotoArt url={curUrl} style={s.style} name={s.name} content={s.content} {...props} />
+    : <Art style={s.style} name={s.name} content={s.content} {...props} />);
+  // name editor over the art: positions in the chest viewBox (art box x92 y62 w116 h124, art scaled 0.58)
+  const nameBox = nameOnly ? { x: 101, y: 109, w: 98, h: 30, fs: 26 } : { x: 112, y: 160, w: 76, h: 22, fs: 16 };
+  const tabStyle = (on) => ({ height: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 13, fontFamily: 'inherit', color: on ? '#1A1033' : '#4E4566', fontWeight: on ? 600 : 400, boxShadow: on ? 'inset 0 -2px 0 #D12F7A' : 'none', marginBottom: -1, cursor: 'pointer' });
+
   return (
     <div className="screen">
       <Header title="Choose a style" step="STEP 1 OF 2" back={gal ? 'home' : 'upload'} progress={[true, false]} right={<UndoBtn />} />
-      <div className="tile" style={{ flex: 1, minHeight: 0, margin: '14px 16px 0', background: s.stylesReady ? cur.bg : '#FFE6D8', border: '1px solid #F5E3D8' }}>
+      <div className="tile" style={{ flex: 1, minHeight: 0, margin: '14px 16px 0', borderRadius: 24, background: '#FFE6D8', overflow: 'hidden', position: 'relative' }}>
         {!s.stylesReady ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, color: '#4E4566', fontSize: 14 }} aria-live="polite">
             <StitchLoader size={64} /><span>Creating your styles<span className="dots" /></span>
           </div>
         ) : (
           <>
-            <div style={{ position: 'relative', width: 260, height: 260 }}>
-              {gal ? <GalleryArt id={gal.id} style={s.style} width="260" height="260" />
-                : curUrl ? <PhotoArt url={curUrl} style={s.style} name={s.name} content={s.content} width="260" height="260" />
-                : <Art style={s.style} name={s.name} content={s.content} width="260" height="260" />}
-              {busy && (
-                <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,.8)', borderRadius: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: '#4E4566', fontSize: 14 }} aria-live="polite">
-                  <StitchLoader size={64} /><span>Stitching your {cur.name.toLowerCase()}<span className="dots" /></span>
-                </div>
-              )}
-              {showName && (
-                <label style={{ position: 'absolute', left: '50%', top: nameOnly ? 98 : 212, transform: 'translateX(-50%)', width: nameOnly ? 220 : 170, height: nameOnly ? 68 : 42, border: '1px dashed #EBD5C8', borderRadius: 12, display: 'block', cursor: 'text' }}>
-                  <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Name on the design</span>
-                  <input type="text" value={s.name} maxLength={14} onChange={(e) => set({ name: e.target.value })}
-                    style={{ width: '100%', height: '100%', border: 'none', background: 'transparent', color: 'transparent', caretColor: '#4E4566', textAlign: 'center', fontFamily: "'Dancing Script', cursive", fontSize: 37, padding: 0, outline: 'none' }} />
-                  <span aria-hidden="true" style={{ position: 'absolute', top: -10, right: -10, width: 22, height: 22, borderRadius: 11, background: '#FFFFFF', border: '1px solid #EBD5C8', color: '#7A6F8C', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="edit" size={12} /></span>
-                </label>
-              )}
-            </div>
-            <StitchableTag check={s.content === 'name' || s.flow !== 'create' ? null : s.check} style={{ position: 'absolute', top: 14, left: 14 }} />
-            <button type="button" className="icon-btn ring corner-btn" aria-label="View full screen" onClick={() => setFull(true)}><Icon name="expand" size={18} /></button>
+            {tshirt ? (
+              // Chest close-up of the worn tee, tinted with the chosen colour; the art sits on the chest (canvas version C)
+              <svg viewBox="60 30 180 190" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} role="img" aria-label={`${cur.name} on a ${col.label} T-shirt`}>
+                <defs>
+                  <filter id="styTint" colorInterpolationFilters="sRGB"><feFlood floodColor={col.fill} result="c" /><feBlend in="c" in2="SourceGraphic" mode="multiply" result="m" /><feComposite in="m" in2="SourceGraphic" operator="in" /></filter>
+                  <mask id="styMask" maskUnits="userSpaceOnUse" x="0" y="-3" width="300" height="340"><image href="images/tshirt-mask.png" x="0" y="-2.3" width="300" height="335.2" preserveAspectRatio="none" /></mask>
+                  <filter id="styInvert" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 1 0" /></filter>
+                </defs>
+                <image href="images/tshirt.jpg" x="0" y="-2.3" width="300" height="335.2" preserveAspectRatio="none" />
+                {col.id !== 'white' && <image href="images/tshirt.jpg" x="0" y="-2.3" width="300" height="335.2" preserveAspectRatio="none" filter="url(#styTint)" mask="url(#styMask)" />}
+                {/* line styles and bead rings are dark thread: show them light on Black and Navy shirts (real looks only; the sample flamingo is a photo) */}
+                <g filter={dark && lineLike && (gal || curUrl) ? 'url(#styInvert)' : undefined}>{artEl({ x: 92, y: 62, width: 116, height: 124 })}</g>
+                {showName && (
+                  <foreignObject x={nameBox.x} y={nameBox.y} width={nameBox.w} height={nameBox.h} style={{ overflow: 'visible' }}>
+                    <label style={{ position: 'relative', display: 'block', width: '100%', height: '100%', border: '0.6px dashed rgba(122,111,140,.55)', borderRadius: 5, boxSizing: 'border-box', cursor: 'text' }}>
+                      <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Name on the design</span>
+                      <input type="text" value={s.name} maxLength={14} onChange={(e) => set({ name: e.target.value })}
+                        style={{ width: '100%', height: '100%', border: 'none', background: 'transparent', color: 'transparent', caretColor: dark ? '#FFFFFF' : '#4E4566', textAlign: 'center', fontFamily: "'Dancing Script', cursive", fontSize: nameBox.fs, padding: 0, outline: 'none', display: 'block' }} />
+                    </label>
+                  </foreignObject>
+                )}
+              </svg>
+            ) : (
+              <div style={{ position: 'relative', width: 260, height: 260 }}>{artEl({ width: '260', height: '260' })}</div>
+            )}
+            {busy && (
+              <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,.75)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: '#4E4566', fontSize: 14, zIndex: 1 }} aria-live="polite">
+                <StitchLoader size={64} /><span>Stitching your {cur.name.toLowerCase()}<span className="dots" /></span>
+              </div>
+            )}
+            <button type="button" className="icon-btn ring corner-btn" aria-label="View full screen" onClick={() => setFull(true)} style={{ zIndex: 2 }}><Icon name="expand" size={18} /></button>
           </>
         )}
       </div>
-      <section style={{ marginTop: 14, borderRadius: '28px 28px 0 0', background: '#FFFFFF', borderTop: '1px solid rgba(0,0,0,.08)', padding: '18px 0 24px', display: 'flex', flexDirection: 'column', gap: 14, flex: 'none' }}>
-        <div ref={rowRef} className="hs" role="radiogroup" aria-label="Embroidery style" style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', scrollPaddingInline: 20, padding: '2px 20px 4px' }}>
-          {STYLES.map((st) => {
-            const on = st.id === s.style;
-            return (
-              <button key={st.id} type="button" role="radio" aria-checked={on} aria-label={st.name} disabled={!s.stylesReady} onClick={() => on || setDesign({ style: st.id })}
-                style={{ flex: 'none', width: 90, scrollSnapAlign: 'start', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, background: 'transparent', border: 'none', padding: 0 }}>
-                <span className={s.stylesReady ? '' : 'shimmer'} style={{ width: 76, height: 76, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: s.stylesReady ? st.bg : undefined, border: on && s.stylesReady ? '2.5px solid #D12F7A' : '1px solid #EBD5C8' }}>
-                  {gal ? <img src={galleryLook(gal, st.id)} alt="" style={{ width: 60, height: 60, objectFit: 'contain' }} />
-                    : s.stylesReady && (aiImage(s, st.id)
-                    ? <PhotoArt url={aiImage(s, st.id)} style={st.id} name={s.name} content={s.content} width="60" height="60" />
-                    : s.ai?.[st.id] === 'loading' ? <StitchLoader size={34} />
-                      : <Art style={st.id} name={s.name} content={s.content} width="60" height="60" />)}
-                </span>
-                <span style={{ fontSize: 12, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>{st.short}</span>
-              </button>
-            );
-          })}
+      <section style={{ marginTop: 14, borderRadius: '28px 28px 0 0', background: '#FFFFFF', borderTop: '1px solid rgba(0,0,0,.08)', padding: '6px 0 0', display: 'flex', flexDirection: 'column', gap: 14, flex: 'none' }}>
+        <div role="tablist" aria-label="What to change" style={{ display: 'flex', gap: 24, padding: '0 20px', borderBottom: '1px solid #F5E3D8' }}>
+          <button type="button" role="tab" aria-selected={tab === 'style'} style={tabStyle(tab === 'style')} onClick={() => setTab('style')}>Art style</button>
+          <button type="button" role="tab" aria-selected={tab === 'colour'} style={tabStyle(tab === 'colour')} onClick={() => setTab('colour')}>{tshirt ? 'T-shirt colour' : 'Handkerchief colour'}</button>
         </div>
-        <button type="button" className="btn" disabled={!s.stylesReady || (showName && !s.name.trim())} style={{ margin: '0 20px', width: 'auto' }} onClick={() => go('garment')}>
-          Next: see it on a {item === 'T-shirt' ? 'T-shirt' : 'handkerchief'}
+        {/* both panels are 112px so the drawer never changes height */}
+        {tab === 'style' ? (
+          <div ref={rowRef} className="hs" role="radiogroup" aria-label="Embroidery style" style={{ display: 'flex', alignItems: 'center', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', scrollPaddingInline: 20, padding: '0 20px', height: 112, boxSizing: 'border-box', flex: 'none' }}>
+            {STYLES.map((st) => {
+              const on = st.id === s.style;
+              return (
+                <button key={st.id} type="button" role="radio" aria-checked={on} aria-label={st.name} disabled={!s.stylesReady} onClick={() => on || setDesign({ style: st.id })}
+                  style={{ flex: 'none', width: 90, scrollSnapAlign: 'start', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, background: 'transparent', border: 'none', padding: 0 }}>
+                  <span className={s.stylesReady ? '' : 'shimmer'} style={{ width: 76, height: 76, borderRadius: 20, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: s.stylesReady ? '#FFFFFF' : undefined, border: on && s.stylesReady ? '2.5px solid #D12F7A' : '1px solid #EBD5C8' }}>
+                    {gal ? <img src={galleryLook(gal, st.id)} alt="" style={{ width: 60, height: 60, objectFit: 'contain' }} />
+                      : s.stylesReady && (aiImage(s, st.id)
+                      ? <PhotoArt url={aiImage(s, st.id)} style={st.id} name={s.name} content={s.content} width="60" height="60" />
+                      : s.ai?.[st.id] === 'loading' ? <StitchLoader size={34} />
+                        : <Art style={st.id} name={s.name} content={s.content} width="60" height="60" />)}
+                  </span>
+                  <span style={{ fontSize: 12, color: '#1A1033', fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>{st.short}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div style={{ height: 112, display: 'flex', alignItems: 'center', flex: 'none' }}>
+            <div role="radiogroup" aria-label={tshirt ? 'T-shirt colour' : 'Handkerchief colour'} style={{ display: 'flex', gap: 14, padding: '4px 22px' }}>
+              {colours.map((c) => {
+                const on = c.id === s.colour;
+                return (
+                  <button key={c.id} type="button" role="radio" aria-checked={on} aria-label={c.label} onClick={() => on || setDesign({ colour: c.id })}
+                    style={{ width: 44, height: 44, borderRadius: 22, padding: 0, flex: 'none', boxSizing: 'border-box', background: c.fill, border: '1px solid rgba(26,16,51,.18)', boxShadow: on ? '0 0 0 3px #FFF4EC, 0 0 0 5px #D12F7A' : 'none', cursor: 'pointer' }} />
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <button type="button" className="btn" disabled={!s.stylesReady || (showName && !s.name.trim())} style={{ margin: '4px 20px 24px', width: 'auto' }} onClick={() => go('garment')}>
+          Check it on my {item === 'T-shirt' ? 'T-shirt' : 'handkerchief'}
         </button>
       </section>
       {full && (
-        <FullScreen title="Preview" onClose={() => setFull(false)} caption={cur.name}>
-          {gal ? <GalleryArt id={gal.id} style={s.style} width="90%" height="90%" />
-            : curUrl ? <PhotoArt url={curUrl} style={s.style} name={s.name} content={s.content} width="90%" height="90%" />
-            : <Art style={s.style} name={s.name} content={s.content} width="90%" height="90%" />}
+        <FullScreen title="Preview" onClose={() => setFull(false)}>
+          {artEl({ width: '90%', height: '90%' })}
         </FullScreen>
       )}
     </div>
   );
 }
 
-// 6 · Step 2 of 2: see it on the garment (+ 7 · Change placement drawer)
+// 6 · Step 2 of 2: see it on the garment (Dan 2026-12-19, canvas version A: TshirtPlacement-A.dc.html).
+// Photo fills the space; Front/Back flip pill; drag the art anywhere; tray with Position | Size tabs; one CTA.
+// Colour comes from the Style screen; T-shirt size, colour circles and the Placement drawer are gone.
 export function Garment() {
   const { s, set, setDesign } = useStore();
   const [full, setFull] = useState(false);
-  const [placing, setPlacing] = useState(false);
+  const [tab, setTab] = useState('position');
+  const tileRef = useRef(null), drag = useRef(null);
   const tshirt = s.item === 'tshirt';
   const cm = designCm(s);
+  const [min, max] = CM_RANGE[s.item];
   const direct = s.flow === 'gallery' && !GALLERY.find((g) => g.id === s.galleryId)?.looks; // straight from Home, no Style step
   const back = direct ? 'home' : 'style';
+  const sides = Object.keys(ZONES[s.item]);
+  const zones = ZONES[s.item][s.side] || ZONES[s.item].front;
+  const best = BEST_SPOT[s.item];
+  const resetBest = () => setDesign({ side: best.side, zone: best.zone, cm: null, pos: null });
+  const flip = () => { const sd = s.side === 'front' ? 'back' : 'front'; setDesign({ side: sd, zone: ZONES[s.item][sd][0].id, pos: null }); };
+  const setCm = (v) => setDesign({ cm: Math.max(min, Math.min(max, v)) });
 
-  return (
-    <div className="screen">
-      <Header title={`See it on your ${tshirt ? 'T-shirt' : 'handkerchief'}`} step={direct ? null : 'STEP 2 OF 2'} back={back}
-        progress={direct ? null : [true, true]} right={<UndoBtn />} />
-      <div className="tile" style={{ margin: '14px 16px 0', flex: 1, minHeight: 260 }}>
-        <OrderMockup s={s} box={isBestSpot(s) ? 'best' : null} />
-        <button type="button" className="icon-btn ring corner-btn" aria-label="View full screen" onClick={() => setFull(true)}><Icon name="expand" size={18} /></button>
-      </div>
-      <p style={{ margin: '10px 20px 0', fontSize: 13, color: '#4E4566', textAlign: 'center', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>Design size <span style={{ display: 'inline-block', width: '6.6em', textAlign: 'left' }}>{cmLabel(cm)}</span></p>
-      <section style={{ padding: '14px 20px 0', display: 'flex', flexDirection: 'column', gap: 10, flex: 'none' }}>
-        <span className="label-lg">{tshirt ? 'T-shirt colour' : 'Handkerchief colour'}</span>
-        <div role="radiogroup" aria-label="Colour" style={{ display: 'flex', gap: 14 }}>
-          {ITEM_COLOURS[s.item].map((c) => (
-            <button key={c.id} type="button" role="radio" aria-checked={s.colour === c.id} aria-label={c.label} className={'swatch' + (s.colour === c.id ? ' on' : '')} style={{ background: c.fill }}
-              onClick={() => s.colour === c.id || setDesign({ colour: c.id })} />
-          ))}
-        </div>
-      </section>
-      {tshirt && (
-        <section style={{ padding: '24px 20px 0', display: 'flex', flexDirection: 'column', gap: 10, flex: 'none' }}>
-          <span className="label-lg">Your T-shirt size</span>
-          <div role="radiogroup" aria-label="T-shirt size" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8 }}>
-            {Object.keys(SHIRT_SIZES).map((id) => (
-              <button key={id} type="button" role="radio" aria-checked={s.size === id} className={'chip' + (s.size === id ? ' on' : '')}
-                style={{ height: 52, borderRadius: 14, fontSize: 16, padding: 0 }} onClick={() => s.size === id || setDesign({ size: id })}>{id}</button>
-            ))}
-          </div>
-        </section>
-      )}
-      <section style={{ margin: '32px 16px 24px', display: 'flex', flexDirection: 'column', gap: 12, flex: 'none' }}>
-        <span className="h-lg">Does this look good?</span>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" className="btn outline" style={{ flex: 1 }} onClick={() => setPlacing(true)}>Change placement</button>
-          <button type="button" className="btn sm" style={{ flex: 1 }} onClick={() => go(s.revising ? 'review' : 'details')}>Yes, looks good</button>
-        </div>
-      </section>
-      {placing && <Placement onClose={() => setPlacing(false)} />}
-      {full && (
-        <FullScreen title="Preview" onClose={() => setFull(false)} caption={`${tshirt ? 'Size ' + s.size + ' · ' : ''}${colourName(s)} · ${cmLabel(cm)}`}>
-          <OrderMockup s={s} />
-        </FullScreen>
-      )}
-    </div>
-  );
-}
-
-function Placement({ onClose }) {
-  const { s, set, setDesign } = useStore();
-  const [tool, setTool] = useState('position');
-  const tileRef = useRef(), drag = useRef(null);
-  // Drag the design to move it. It snaps to a named spot when dropped close to one.
+  // Free drag: grab the art (or its badge) and move it anywhere on the shirt
   const toSvg = (e) => {
     const svg = tileRef.current?.querySelector('svg'); if (!svg) return null;
     const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
     return pt.matrixTransform(svg.getScreenCTM().inverse());
   };
   const onDown = (e) => {
-    if (tool !== 'position') return;
     const p = toSvg(e); if (!p) return;
-    const z = (ZONES[s.item][s.side] || ZONES[s.item].front).find((zz) => zz.id === s.zone) || ZONES[s.item].front[0];
+    const z = zones.find((zz) => zz.id === s.zone) || zones[0];
     const c = s.pos || { cx: z.cx, cy: z.cy };
-    const half = designCm(s) * (s.item === 'tshirt' ? 7 : 7.4) / 2 + 10;
-    if (Math.abs(p.x - c.cx) > half || Math.abs(p.y - c.cy) > half) return; // only when the design itself is grabbed
+    const half = cm * PX_PER_CM[s.item] / 2 + 12; // the art box plus the badge on its corner
+    if (Math.abs(p.x - c.cx) > half || Math.abs(p.y - c.cy) > half) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { dx: p.x - c.cx, dy: p.y - c.cy };
@@ -202,78 +202,65 @@ function Placement({ onClose }) {
   const onMove = (e) => {
     if (!drag.current) return;
     const p = toSvg(e); if (!p) return;
-    const box = s.item === 'tshirt' ? [40, 40, 260, 300] : [45, 28, 255, 238];
+    const box = tshirt ? [60, 40, 240, 300] : [45, 28, 255, 238];
     set({ pos: { cx: Math.min(box[2], Math.max(box[0], p.x - drag.current.dx)), cy: Math.min(box[3], Math.max(box[1], p.y - drag.current.dy)) } });
   };
-  const onUp = () => {
-    if (!drag.current) return; drag.current = null;
-    set((p) => {
-      if (!p.pos) return {};
-      const near = (ZONES[p.item][p.side] || ZONES[p.item].front).find((zz) => Math.hypot(zz.cx - p.pos.cx, zz.cy - p.pos.cy) < 14);
-      return near ? { zone: near.id, pos: null } : {};
-    });
-  };
-  const sides = Object.keys(ZONES[s.item]);
-  const zones = ZONES[s.item][s.side] || ZONES[s.item].front;
-  const cm = designCm(s);
-  const [min, max] = CM_RANGE[s.item];
-  const smallAt = s.item === 'tshirt' ? 6 : 4;
-  const tools = [['position', 'Change position', 'move'], ['size', 'Change size', 'resize'], ['best', 'Reset to best spot', 'target']];
-  const useTool = (t) => {
-    if (t === 'best') { setDesign({ side: BEST_SPOT[s.item].side, zone: BEST_SPOT[s.item].zone, cm: null, pos: null }); setTool('position'); } else setTool(t);
-  };
+  const onUp = () => { drag.current = null; };
+  const tabStyle = (on) => ({ height: 36, padding: 0, border: 'none', background: 'transparent', fontSize: 13, fontFamily: 'inherit', color: on ? '#1A1033' : '#4E4566', fontWeight: on ? 600 : 400, boxShadow: on ? 'inset 0 -2px 0 #D12F7A' : 'none', marginBottom: -1, cursor: 'pointer' });
+  const chip = (on) => ({ flex: 'none', whiteSpace: 'nowrap', height: 40, padding: '0 16px', borderRadius: 9999, fontSize: 14, fontFamily: 'inherit', background: '#FFFFFF', cursor: 'pointer', ...(on ? { fontWeight: 600, color: '#D12F7A', border: '2px solid #D12F7A' } : { fontWeight: 400, color: '#1A1033', border: '1px solid #EBD5C8' }) });
+  const round = { width: 40, height: 40, borderRadius: 20, border: '1px solid #EBD5C8', background: '#FFFFFF', fontSize: 22, lineHeight: 1, padding: 0, flex: 'none', color: '#1A1033', cursor: 'pointer' };
+  const other = s.side === 'front' ? 'back' : 'front';
+
   return (
-    <Drawer title="Change placement" onClose={onClose} closeIcon="check" top={64}>
-      {sides.length > 1 && (
-        <div role="radiogroup" aria-label="Side" style={{ margin: '14px 20px 0', padding: 4, borderRadius: 24, background: '#F1EEE5', display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 4, flex: 'none' }}>
-          {sides.map((sd) => (
-            <button key={sd} type="button" role="radio" aria-checked={s.side === sd} onClick={() => s.side === sd || setDesign({ side: sd, pos: null, zone: ZONES[s.item][sd][sd === 'front' ? 0 : 1].id })}
-              style={{ height: 40, borderRadius: 20, border: 'none', fontSize: 14, fontWeight: 600, ...(s.side === sd ? { background: '#FFFFFF', color: '#1A1033', boxShadow: '0 1px 3px rgba(22,22,29,.15)' } : { background: 'transparent', color: '#4A4A57' }) }}>
-              {sd === 'front' ? 'Front' : 'Back'}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="screen">
+      <Header title={`See it on your ${tshirt ? 'T-shirt' : 'handkerchief'}`} step={direct ? null : 'STEP 2 OF 2'} back={back}
+        progress={direct ? null : [true, true]}
+        right={<button type="button" className="icon-btn ring" aria-label="Reset to best spot" title="Reset to best spot" disabled={isBestSpot(s)} onClick={resetBest}><Icon name="undo" /></button>} />
       <div className="tile" ref={tileRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        style={{ margin: '12px 16px 0', flex: 1, minHeight: 0, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', cursor: tool === 'position' ? (drag.current ? 'grabbing' : 'grab') : 'default' }}>
-        <OrderMockup s={s} box="outline" showZones={tool === 'position'} />
-        <div aria-live="polite" style={{ position: 'absolute', top: 12, left: 0, right: 0, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
-          <span className="tag" style={{ fontSize: 13, fontWeight: 400, padding: '0 14px' }}>{tool === 'size' ? 'Resize the design' : 'Drag the design, or pick a spot below'}</span>
-        </div>
-        <div role="toolbar" aria-label="Placement tools" style={{ position: 'absolute', bottom: 12, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 12 }}>
-          {tools.map(([id, label, icon]) => (
-            <button key={id} type="button" aria-label={label} title={label} aria-pressed={tool === id} onClick={() => useTool(id)}
-              style={{ width: 48, height: 48, borderRadius: 24, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FFFFFF', ...(tool === id ? { color: '#D12F7A', border: '2px solid #D12F7A' } : { color: '#1A1033', border: '1px solid #EBD5C8' }) }}>
-              <Icon name={icon} size={22} />
-            </button>
-          ))}
-        </div>
+        style={{ margin: '14px 16px 0', flex: 1, minHeight: 0, borderRadius: 24, overflow: 'hidden', position: 'relative', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+        <OrderMockup s={s} box="drag" showZones={tab === 'position'} />
+        {sides.length > 1 && (
+          <button type="button" onClick={flip} aria-label={`Showing ${s.side}. Switch to ${other}`}
+            style={{ position: 'absolute', top: 12, left: 12, height: 44, padding: '0 14px 0 16px', borderRadius: 9999, border: 'none', background: 'rgba(255,217,196,.85)', WebkitBackdropFilter: 'saturate(180%) blur(20px)', backdropFilter: 'saturate(180%) blur(20px)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, fontFamily: 'inherit', color: '#1A1033', zIndex: 2, cursor: 'pointer' }}>
+            {s.side === 'front' ? 'Front' : 'Back'}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3" /></svg>
+          </button>
+        )}
+        <button type="button" className="icon-btn ring corner-btn" aria-label="View full screen" onClick={() => setFull(true)} style={{ zIndex: 2 }}><Icon name="expand" size={18} /></button>
       </div>
-      {tool === 'position' && (
-        <section style={{ padding: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 10, flex: 'none' }}>
-          <span style={{ fontFamily: 'var(--head)', fontSize: 16, fontWeight: 800 }}>Where should it go?</span>
-          <div className="chip-row hs">
-            {zones.map((z) => (
-              <button key={z.id} type="button" aria-pressed={!s.pos && s.zone === z.id} className={'chip' + (!s.pos && s.zone === z.id ? ' on' : '')} onClick={() => (!s.pos && s.zone === z.id) || setDesign({ zone: z.id, pos: null })}>{z.label}</button>
-            ))}
-          </div>
-        </section>
-      )}
-      {tool === 'size' && (
-        <section style={{ padding: '16px 20px 0', display: 'flex', flexDirection: 'column', gap: 8, flex: 'none' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <label htmlFor="cm" style={{ fontFamily: 'var(--head)', fontSize: 16, fontWeight: 800 }}>Design size</label>
-            <span style={{ fontSize: 15, fontWeight: 600, color: '#D12F7A' }}>{cmLabel(cm)}</span>
-          </div>
-          <input id="cm" type="range" min={min} max={max} step="1" value={cm} onChange={(e) => setDesign({ cm: Number(e.target.value) })} style={{ width: '100%', height: 32, accentColor: '#D12F7A', margin: 0 }} />
-          {cm < smallAt && s.content !== 'image' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 12, background: '#FFF4E5', color: '#8A4B00', fontSize: 13, fontWeight: 400 }}>
-              <Icon name="warn" size={16} color="#8A4B00" />Small sizes lose fine detail like letters.
+      <section style={{ marginTop: 14, borderRadius: '28px 28px 0 0', background: '#FFFFFF', borderTop: '1px solid rgba(0,0,0,.08)', padding: '4px 0 0', display: 'flex', flexDirection: 'column', gap: 12, flex: 'none' }}>
+        <div role="tablist" aria-label="What to change" style={{ display: 'flex', gap: 24, padding: '0 20px', borderBottom: '1px solid #F5E3D8' }}>
+          <button type="button" role="tab" aria-selected={tab === 'position'} style={tabStyle(tab === 'position')} onClick={() => setTab('position')}>Position</button>
+          <button type="button" role="tab" aria-selected={tab === 'size'} style={tabStyle(tab === 'size')} onClick={() => setTab('size')}>Size</button>
+        </div>
+        {/* both panels are 64px so the tray never changes height */}
+        <div style={{ height: 64, display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 'none' }}>
+          {tab === 'position' ? (
+            <div role="radiogroup" aria-label={`Where on the ${tshirt ? 'T-shirt' : 'handkerchief'}`} className="hs" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '2px 20px' }}>
+              {zones.map((z) => {
+                const on = !s.pos && s.zone === z.id;
+                return <button key={z.id} type="button" role="radio" aria-checked={on} style={chip(on)} onClick={() => on || setDesign({ zone: z.id, pos: null })}>{z.label}</button>;
+              })}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px' }}>
+                <button type="button" aria-label="Smaller" style={round} disabled={cm <= min} onClick={() => setCm(cm - 1)}>−</button>
+                <input type="range" aria-label="Design size" min={min} max={max} step="1" value={cm} onChange={(e) => setCm(Number(e.target.value))} style={{ flex: 1, height: 32, margin: 0, accentColor: '#D12F7A' }} />
+                <button type="button" aria-label="Bigger" style={round} disabled={cm >= max} onClick={() => setCm(cm + 1)}>+</button>
+                <span style={{ width: 76, textAlign: 'right', fontSize: 15, fontWeight: 600, color: '#D12F7A', flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{cmLabel(cm)}</span>
+              </div>
+              {cm < (tshirt ? 6 : 4) && <span style={{ padding: '0 20px', fontSize: 12, color: '#8A4B00' }}>Small sizes lose fine detail.</span>}
             </div>
           )}
-        </section>
+        </div>
+        <button type="button" className="btn" style={{ margin: '0 20px 24px', width: 'auto', height: 52 }} onClick={() => go(s.revising ? 'review' : 'details')}>Yes, looks good</button>
+      </section>
+      {full && (
+        <FullScreen title="Preview" onClose={() => setFull(false)} caption={`${colourName(s)} · ${cmLabel(cm)}`}>
+          <OrderMockup s={s} />
+        </FullScreen>
       )}
-      <div style={{ height: 24, flex: 'none' }} />
-    </Drawer>
+    </div>
   );
 }

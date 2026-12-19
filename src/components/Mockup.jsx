@@ -18,9 +18,9 @@ export const zoneOf = (item, side, zone) => {
 /**
  * Garment photo with the design placed on it.
  * art: (props) => <svg .../> — gets x, y, width, height
- * showZones: draw dashed placement zones; box: 'best' | 'outline' | null
+ * showZones: faint dashed outlines of the other spots; box: 'drag' (pink dashed box + move badge) | 'best' | 'outline' | null
  */
-export function Mockup({ item = 'tshirt', colour = 'white', side = 'front', zone, pos = null, cm = 8, art, box = null, showZones = false, label = 'Garment with your design' }) {
+export function Mockup({ item = 'tshirt', colour = 'white', side = 'front', zone, pos = null, cm = 8, art, box = null, showZones = false, label = 'Garment with your design', crop = false }) {
   const uid = useId().replace(/:/g, '');
   const p = PHOTO[item];
   const fill = (ITEM_COLOURS[item].find((c) => c.id === colour) || ITEM_COLOURS[item][0]).fill;
@@ -30,7 +30,7 @@ export function Mockup({ item = 'tshirt', colour = 'white', side = 'front', zone
   const x = cx - w / 2, y = cy - w / 2;
   const zones = ZONES[item][side] || ZONES[item].front;
   return (
-    <svg className="fill" viewBox={p.vb} preserveAspectRatio={item === 'hanky' ? 'xMidYMid meet' : 'xMidYMid slice'} role="img" aria-label={label}>
+    <svg className="fill" viewBox={crop && item === 'tshirt' ? `0 ${Math.max(-2, Math.min(160, cy - 85))} 300 170` : p.vb} preserveAspectRatio={item === 'hanky' ? 'xMidYMid meet' : 'xMidYMid slice'} role="img" aria-label={label}>
       <defs>
         <linearGradient id={`wall${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" stopColor="#D5CBBF" /><stop offset="1" stopColor="#BBAE9E" /></linearGradient>
         <filter id={`tint${uid}`} colorInterpolationFilters="sRGB">
@@ -49,11 +49,22 @@ export function Mockup({ item = 'tshirt', colour = 'white', side = 'front', zone
       {colour !== 'white' && (
         <image href={p.src} x={p.x} y={p.y} width={p.w} height={p.h} preserveAspectRatio="none" filter={`url(#tint${uid})`} mask={`url(#m${uid})`} />
       )}
-      {showZones && zones.map((zz) => {
+      {/* other preset spots, as faint dashed outlines (canvas version A) */}
+      {showZones && zones.filter((zz) => pos || zz.id !== z.id).map((zz) => {
         const zw = Math.max(w, 30);
-        return <rect key={zz.id} x={zz.cx - zw / 2} y={zz.cy - zw / 2} width={zw} height={zw} rx="6" fill={!pos && zz.id === z.id ? 'rgba(15,94,99,.08)' : 'none'} stroke="#6FA5A8" strokeWidth="1.4" strokeDasharray="4 4" />;
+        return <rect key={zz.id} x={zz.cx - zw / 2} y={zz.cy - zw / 2} width={zw} height={zw} rx="6" fill="none" stroke="rgba(209,47,122,.45)" strokeWidth="1.2" strokeDasharray="4 4" />;
       })}
       {art && art({ x, y, width: w, height: w })}
+      {box === 'drag' && (
+        <>
+          <rect x={x} y={y} width={w} height={w} rx="4" fill="transparent" stroke="rgba(209,47,122,.7)" strokeWidth="1.4" strokeDasharray="4 3" style={{ cursor: 'grab' }} />
+          <g transform={`translate(${x + w},${y})`} style={{ cursor: 'grab' }}>
+            <title>Drag to move</title>
+            <circle r="9" fill="#FFFFFF" stroke="#E0D4CC" strokeWidth="0.8" />
+            <g transform="translate(-6,-6) scale(0.5)" fill="none" stroke="#7A6F8C" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></g>
+          </g>
+        </>
+      )}
       {box === 'outline' && <rect x={x} y={y} width={w} height={w} rx="4" fill="none" stroke="#D12F7A" strokeWidth="1.6" />}
       {box === 'best' && (
         <>
@@ -77,6 +88,6 @@ export const designArt = (s) => (props) => {
   return <Art style={s.style} name={s.name} content={s.content} nameBig={s.nameBig} {...props} />;
 };
 
-export function OrderMockup({ s, box = null, showZones = false }) {
-  return <Mockup item={s.item} colour={s.colour} side={s.side} zone={s.zone} pos={s.pos} cm={designCm(s)} art={designArt(s)} box={box} showZones={showZones} />;
+export function OrderMockup({ s, box = null, showZones = false, crop = false }) {
+  return <Mockup crop={crop} item={s.item} colour={s.colour} side={s.side} zone={s.zone} pos={s.pos} cm={designCm(s)} art={designArt(s)} box={box} showZones={showZones} />;
 }

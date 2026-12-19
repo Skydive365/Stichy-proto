@@ -100,7 +100,7 @@ export const ZONES = {
 
 export const BEST_SPOT = { tshirt: { side: 'front', zone: 'left' }, hanky: { side: 'front', zone: 'corner' } };
 export const PX_PER_CM = { tshirt: 7, hanky: 7.4 };
-export const CM_RANGE = { tshirt: [5, 24], hanky: [3, 14] };
+export const CM_RANGE = { tshirt: [4, 24], hanky: [3, 14] };
 export const HANKY_BEST_CM = 5;
 
 // Gallery designs on the home screen: cut out of Dan's 15 reference photos (public/designs/).
@@ -131,7 +131,7 @@ export const galleryLook = (g, style) => (g?.looks && STYLES.some((x) => x.id ==
 
 export const GALLERY_FILTERS = ['All', 'Line art', 'Cartoon fill', 'Thread painting', 'Beadwork'];
 
-export const OCCASIONS = ['Birthday', 'Wedding', 'Festival', 'Gift', 'Just for me'];
+export const OCCASIONS = ['Birthday', 'Wedding', 'Festival', 'Gift', 'Just because'];
 export const BUDGETS = ['Under ₹1,000', '₹1,000–2,000', '₹2,000+'];
 export const SUPPLY = { tshirt: ["I'll send mine", 'Artist provides'], hanky: ["I'll send mine", 'Artist provides'] };
 
