@@ -75,6 +75,9 @@ function Rose({ id, u }) {
 
 // The customer's own design (sample rose + name) drawn in the chosen style from the style library.
 // Renders an <svg> in a 200 x 210 box; pass x, y, width, height to place it inside a mockup.
+// Sample design shown before the customer adds a photo (and in the artifact, where AI can't run)
+const SAMPLE_IMG = GALLERY.find((g) => g.id === 'flamingo')?.img || 'designs/flamingo.webp';
+
 export function Art({ style = DEFAULT_STYLE, name = 'Aai', content = 'both', nameBig = false, ...svg }) {
   const st = styleById(style);
   const u = useId().replace(/:/g, '');
@@ -90,7 +93,8 @@ export function Art({ style = DEFAULT_STYLE, name = 'Aai', content = 'both', nam
         <pattern id={`bp${u}`} width="5.6" height="5.6" patternUnits="userSpaceOnUse"><circle cx="2.8" cy="2.8" r="2.4" fill="#E46A86" /><circle cx="2.1" cy="2.1" r=".8" fill="#FFFFFF" opacity=".75" /></pattern>
         <pattern id={`bg${u}`} width="5.6" height="5.6" patternUnits="userSpaceOnUse"><circle cx="2.8" cy="2.8" r="2.4" fill="#5E9E6E" /><circle cx="2.1" cy="2.1" r=".8" fill="#FFFFFF" opacity=".6" /></pattern>
       </defs>
-      {showRose && <g transform={content === 'image' ? 'translate(-20 -12) scale(1.2)' : undefined}><Rose id={st.id} u={u} /></g>}
+      {/* Default sample art = Dan's beaded flamingo (2026-12-19), replacing the drawn rose (Rose is kept below, unused) */}
+      {showRose && <g transform={content === 'image' ? 'translate(-20 -12) scale(1.2)' : undefined}><image href={SAMPLE_IMG} x="40" y="0" width="120" height="172" preserveAspectRatio="xMidYMid meet" /></g>}
       {showName && (
         <text x="100" y={nameOnly ? 125 : nameBig ? 204 : 196} textAnchor="middle" fontFamily="'Dancing Script', cursive"
           fontSize={nameOnly ? 64 : nameBig ? 43 : 30} fontWeight="600" fill="none" stroke={st.text}
