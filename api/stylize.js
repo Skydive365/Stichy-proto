@@ -1,6 +1,8 @@
 // Vercel serverless function: turns the customer's photo into one embroidery style.
-// Uses OpenAI's image edit API (OPENAI_API_KEY). If that key is missing or the call fails and
-// GEMINI_API_KEY is set, it tries Gemini instead. Keys live only in Vercel, never in the app.
+// Providers, in this order by default: OpenAI image edit (OPENAI_API_KEY), then Cloudflare Workers AI
+// FLUX.2 (CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN), then Gemini (GEMINI_API_KEY). Each one is used only
+// if its keys are set, and the next one is tried when a call fails. Set IMAGE_PROVIDER=cloudflare in Vercel
+// to try Cloudflare first (cheaper). Keys live only in Vercel, never in the app.
 // It only runs when AI_STYLES_ENABLED=true is set in Vercel (default: off, no image API calls).
 import OpenAI, { toFile } from 'openai';
 import { GoogleGenAI } from '@google/genai';
@@ -11,6 +13,9 @@ const OPENAI_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
 const OPENAI_QUALITY = process.env.OPENAI_IMAGE_QUALITY || 'low';
 // Gemini backup ("Nano Banana 2 Lite")
 const GEMINI_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-lite-image';
+// Cloudflare Workers AI: FLUX.2 [klein] 4B takes up to 4 reference images (each under 512x512) plus a prompt.
+// Fast and cheap; for more detail try CLOUDFLARE_IMAGE_MODEL='@cf/black-forest-labs/flux-2-dev'.
+const CF_MODEL = process.env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-2-klein-4b';
 
 const BASE = 'Redraw the main subject of this photo as a hand embroidery design, as if photographed flat and straight-on. '
   + 'Keep the subject recognisable and simple enough to stitch by hand. Show only the embroidered design, centred, '
@@ -48,6 +53,25 @@ async function withOpenAI(prompt, mime, data) {
   return `data:image/jpeg;base64,${b64}`;
 }
 
+// FLUX edits by referring to the input as "image 0". `small` is a copy of the photo under 512 px (made in the app).
+async function withCloudflare(prompt, mime, data, small) {
+  const src = small || { mime, data };
+  const form = new FormData();
+  form.append('prompt', `Using image 0 as the reference: ${prompt}`);
+  form.append('input_image_0', new Blob([Buffer.from(src.data, 'base64')], { type: src.mime }), 'photo.jpg');
+  form.append('width', '1024');
+  form.append('height', '1024');
+  const url = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/${CF_MODEL}`;
+  const r = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` }, body: form });
+  const type = r.headers.get('content-type') || '';
+  if (!r.ok) throw Object.assign(new Error((await r.text()).slice(0, 160)), { status: r.status });
+  if (type.startsWith('image/')) return `data:${type.split(';')[0]};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+  const j = await r.json();
+  const b64 = j?.result?.image || j?.image;
+  if (!b64) throw new Error('No image came back from Cloudflare');
+  return b64.startsWith('data:') ? b64 : `data:image/png;base64,${b64}`;
+}
+
 async function withGemini(prompt, mime, data) {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const out = await ai.models.generateContent({
@@ -65,9 +89,15 @@ export default async function handler(req, res) {
   // Off switch (Dan, 2026-12-19): no OpenAI or Gemini calls unless AI_STYLES_ENABLED is exactly "true" in Vercel.
   // While off, the app shows the sample art instead.
   if (process.env.AI_STYLES_ENABLED !== 'true') return res.status(503).json({ error: 'AI styles are switched off', disabled: true });
-  const engines = [process.env.OPENAI_API_KEY && withOpenAI, process.env.GEMINI_API_KEY && withGemini].filter(Boolean);
-  if (!engines.length) return res.status(500).json({ error: 'Set OPENAI_API_KEY (or GEMINI_API_KEY) in Vercel' });
-  const { image, style } = req.body || {};
+  const openai = process.env.OPENAI_API_KEY && withOpenAI;
+  const cloudflare = process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN && withCloudflare;
+  const gemini = process.env.GEMINI_API_KEY && withGemini;
+  const order = process.env.IMAGE_PROVIDER === 'cloudflare' ? [cloudflare, openai, gemini] : [openai, cloudflare, gemini];
+  const engines = order.filter(Boolean);
+  if (!engines.length) return res.status(500).json({ error: 'Set OPENAI_API_KEY, the Cloudflare keys or GEMINI_API_KEY in Vercel' });
+  const { image, style, small: smallUrl } = req.body || {};
+  const sm = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i.exec(smallUrl || '');
+  const small = sm && sm[2].length < 1_000_000 ? { mime: sm[1].toLowerCase(), data: sm[2] } : null;
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i.exec(image || '');
   if (!m || !STYLE_PROMPTS[style]) return res.status(400).json({ error: 'Send image (JPEG, PNG or WebP data URL) and a known style' });
   if (m[2].length > 3_000_000) return res.status(413).json({ error: 'Image too large' });
@@ -76,7 +106,7 @@ export default async function handler(req, res) {
   const errors = [];
   for (const run of engines) {
     try {
-      const url = await run(prompt, m[1].toLowerCase(), m[2]);
+      const url = await run(prompt, m[1].toLowerCase(), m[2], small);
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ image: url });
     } catch (e) {

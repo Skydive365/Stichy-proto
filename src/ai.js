@@ -3,11 +3,29 @@ import { STYLES } from './data.js';
 // Asks our Vercel function (api/stylize.js) to turn the photo into an embroidery style.
 // Inside Claude, or if the key is missing, it fails and the app shows the sample art instead.
 let off = false;
+// A copy of the photo under 512 px for Cloudflare FLUX (its reference images must be smaller than 512x512)
+const smallCache = new Map();
+function smallCopy(url) {
+  if (!smallCache.has(url)) smallCache.set(url, new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 500 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      try { resolve(c.toDataURL('image/jpeg', 0.88)); } catch { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  }));
+  return smallCache.get(url);
+}
 export async function stylize(photoUrl, style) {
   if (off) throw new Error('AI is not available here');
   let r;
   try {
-    r = await fetch('api/stylize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photoUrl, style }) });
+    const small = await smallCopy(photoUrl);
+    r = await fetch('api/stylize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: photoUrl, small, style }) });
   } catch (e) { off = true; throw e; } // no server here (e.g. inside Claude)
   if (r.status === 404 || r.status === 405) { off = true; throw new Error('No AI server'); }
   const j = await r.json().catch(() => ({}));
